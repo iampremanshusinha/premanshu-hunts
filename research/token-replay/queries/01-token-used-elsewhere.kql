@@ -1,0 +1,33 @@
+// Hunt 1: an access token issued to one network and used from another.
+// Every Entra token has a unique ID. Sign-in logs record who received it,
+// and Microsoft Graph activity logs record who used it.
+let lookback = 1d;
+let issued = union
+    (SigninLogs
+    | where TimeGenerated > ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated > ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress)
+    | where isnotempty(UniqueTokenIdentifier)
+    | summarize arg_min(IssuedAt, *) by UniqueTokenIdentifier;
+MicrosoftGraphActivityLogs
+| where TimeGenerated > ago(lookback)
+| where isnotempty(UserId) and isnotempty(SignInActivityId)
+| summarize
+    FirstUse = min(TimeGenerated),
+    Requests = count(),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    Agents = make_set(UserAgent, 5)
+    by SignInActivityId, UsedIP = IPAddress
+| join kind=inner issued on $left.SignInActivityId == $right.UniqueTokenIdentifier
+// Compare networks, not exact addresses. Mixed IPv4 and IPv6 pairs are skipped.
+| where (UsedIP contains ":") == (IssuedIP contains ":")
+| extend SameNetwork = iff(IssuedIP contains ":",
+    ipv6_is_match(UsedIP, IssuedIP, 64), ipv4_is_match(UsedIP, IssuedIP, 24))
+| where SameNetwork == false
+| extend MinutesToUse = datetime_diff("minute", FirstUse, IssuedAt)
+| project UserPrincipalName, AppDisplayName, IssuedAt, IssuedIP, FirstUse, UsedIP, MinutesToUse,
+    Requests, MailRequests, FileRequests, Agents, SessionId
+| order by MailRequests desc, FileRequests desc, Requests desc

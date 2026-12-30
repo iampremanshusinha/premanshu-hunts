@@ -1,0 +1,19 @@
+// Pivot: what a suspect app did through Microsoft Graph, user by user.
+// Use the application (client) ID, not the service principal ID.
+let suspectApps = dynamic(["<application-id>"]);
+MicrosoftGraphActivityLogs
+| where TimeGenerated > ago(7d)
+| where AppId in~ (suspectApps)
+| summarize
+    FirstRequest = min(TimeGenerated),
+    LastRequest = max(TimeGenerated),
+    Requests = count(),
+    Refused = countif(ResponseStatusCode in (401, 403)),
+    MailRequests = countif(RequestUri contains "/messages"),
+    MailSent = countif(RequestMethod == "POST" and RequestUri contains "/sendMail"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    MegabytesReturned = round(sum(tolong(ResponseSizeBytes)) / 1048576.0, 1),
+    IPs = make_set(IPAddress, 20),
+    Agents = make_set(UserAgent, 10)
+    by AppId, UserId
+| order by MailRequests desc, FileRequests desc

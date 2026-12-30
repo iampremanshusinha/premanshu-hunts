@@ -1,0 +1,34 @@
+// Detection 2: a domain's federation settings change, with the context needed to judge it.
+// Every change is returned. A new domain or a fresh MFA method raises the priority.
+let lookback = 1d;
+let context = 7d;
+let audit = materialize(
+    AuditLogs
+    | where TimeGenerated > ago(lookback + context)
+    | extend
+        Operation = trim_end(@"\.", OperationName),
+        Target = tolower(tostring(TargetResources[0].displayName)),
+        ActorId = tolower(tostring(InitiatedBy.user.id)),
+        Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+        ActorIP = coalesce(tostring(InitiatedBy.user.ipAddress), tostring(InitiatedBy.app.ipAddress)));
+let domainAdded = audit
+    | where Operation in~ ("Add unverified domain", "Add verified domain", "Verify domain")
+    | where isnotempty(Target)
+    | summarize DomainAdded = min(TimeGenerated) by Target;
+let mfaRegistered = audit
+    | where Operation =~ "User registered security info" and Result =~ "success"
+    | where isnotempty(ActorId)
+    | project ActorId, MfaTime = TimeGenerated;
+audit
+| where TimeGenerated > ago(lookback)
+| where Operation in~ ("Set domain authentication", "Set federation settings on domain")
+| project ChangeTime = TimeGenerated, Operation, Domain = Target, Actor, ActorId, ActorIP, Result,
+    Changes = tostring(TargetResources[0].modifiedProperties)
+| join kind=leftouter domainAdded on $left.Domain == $right.Target
+| join kind=leftouter mfaRegistered on ActorId
+| extend MfaTime = iff(MfaTime between ((ChangeTime - context) .. ChangeTime), MfaTime, datetime(null))
+| summarize ActorMfaRegistered = max(MfaTime)
+    by ChangeTime, Operation, Domain, Actor, ActorId, ActorIP, Result, Changes, DomainAdded
+| extend NewDomain = isnotnull(DomainAdded) and DomainAdded <= ChangeTime, NewMfa = isnotnull(ActorMfaRegistered)
+| extend Priority = case(NewDomain and NewMfa, "Critical", NewDomain or NewMfa, "High", "Medium")
+| order by ChangeTime desc

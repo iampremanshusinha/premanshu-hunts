@@ -1,0 +1,53 @@
+// Logic test for 01-new-admin-first-actions, using made-up rows. Needs no real data.
+// Expected: one row: temp@example.com, Global Administrator, granted by admin@example.com,
+// GrantedToSelf false, ChangesMade 2.
+// Ignored: a PIM assignment, a low-power role, and a change made before the grant.
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    300, "Add member to role", "success", "Core Directory", "", dynamic({"user":{"id":"id-admin","userPrincipalName":"admin@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"User","id":"id-temp","userPrincipalName":"temp@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Global Administrator\""}]}]),
+    290, "Add service principal credentials", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    280, "Update conditional access policy", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    400, "Update user", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    200, "Add member to role", "success", "Core Directory", "MS-PIM", dynamic({"app":{"displayName":"MS-PIM","servicePrincipalId":"id-pim"}}), dynamic([{"type":"User","id":"id-b","userPrincipalName":"b@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Global Administrator\""}]}]),
+    200, "Add member to role", "success", "Core Directory", "", dynamic({"user":{"id":"id-admin","userPrincipalName":"admin@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"User","id":"id-c","userPrincipalName":"c@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Directory Readers\""}]}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+// Hunt 1: an account becomes a powerful admin outside PIM,
+// and what it changed in its first 24 hours.
+let lookback = 7d;
+let window = 24h;
+let powerfulRoles = dynamic([
+    "Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator",
+    "Application Administrator", "Cloud Application Administrator", "Hybrid Identity Administrator",
+    "Security Administrator", "Conditional Access Administrator", "Exchange Administrator", "User Administrator"]);
+let grants = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | where LoggedByService =~ "Core Directory" and OperationName =~ "Add member to role" and Result =~ "success"
+    | where Identity !in ("MS-PIM", "MS-PIM-Fairfax")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("User", "ServicePrincipal")
+        | extend AccountId = tostring(Target.id),
+                 Account = coalesce(tostring(Target.userPrincipalName), tostring(Target.displayName)),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "Role.DisplayName"
+        | extend Role = trim(@'"', tostring(Property.newValue)))
+    | where Role in (powerfulRoles)
+    | project GrantTime = TimeGenerated, Account, AccountId, Role,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+        GrantedFrom = tostring(InitiatedBy.user.ipAddress),
+        GrantedToSelf = AccountId == tostring(InitiatedBy.user.id);
+let actions = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | extend AccountId = coalesce(tostring(InitiatedBy.user.id), tostring(InitiatedBy.app.servicePrincipalId))
+    | where isnotempty(AccountId)
+    | project ActionTime = TimeGenerated, AccountId, Action = OperationName;
+grants
+| join kind=leftouter actions on AccountId
+| extend InWindow = isnotnull(ActionTime) and ActionTime > GrantTime and ActionTime <= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    FirstChange = minif(ActionTime, InWindow),
+    Actions = make_set_if(Action, InWindow, 20)
+    by GrantTime, Account, AccountId, Role, GrantedBy, GrantedFrom, GrantedToSelf
+| order by GrantedToSelf desc, ChangesMade desc

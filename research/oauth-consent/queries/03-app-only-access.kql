@@ -1,0 +1,22 @@
+// Hunt 2: an app gains mail or file access of its own, with no user involved.
+// This is the route Microsoft described for Midnight Blizzard in 2024.
+let powerful = dynamic([
+    "full_access_as_app", "Mail.Read", "Mail.ReadWrite", "Mail.Send",
+    "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All"]);
+AuditLogs
+| where TimeGenerated > ago(14d)
+| where OperationName =~ "Add app role assignment to service principal" and Result =~ "success"
+| mv-expand Target = TargetResources
+| mv-apply Property = Target.modifiedProperties on (
+    summarize Properties = make_bag(bag_pack(
+        tostring(Property.displayName),
+        trim(@'["\s]+', tostring(Property.newValue)))))
+| extend Permission = tostring(Properties["AppRole.Value"]),
+         AppName = tostring(Properties["ServicePrincipal.DisplayName"]),
+         ServicePrincipalId = tostring(Properties["ServicePrincipal.ObjectID"])
+| where Permission in (powerful)
+| extend GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+         GrantedByApp = isnotempty(tostring(InitiatedBy.app.servicePrincipalId))
+| summarize Granted = min(TimeGenerated), Permissions = make_set(Permission, 20)
+    by AppName, ServicePrincipalId, GrantedBy, GrantedByApp
+| order by GrantedByApp desc, Granted desc

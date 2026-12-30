@@ -1,0 +1,20 @@
+// Logic test for Hunt 1 using synthetic rows. Needs no real data.
+// Expected: exactly one row, session "s-replayed".
+// IP addresses and ASNs are from ranges reserved for documentation.
+let events = datatable(TimeGenerated:datetime, User:string, SessionId:string, IP:string, ASN:string)
+[
+    datetime(2026-01-10 09:00), "a@example.com", "s-replayed", "192.0.2.10",   "64496",
+    datetime(2026-01-10 09:12), "a@example.com", "s-replayed", "203.0.113.50", "64511",
+    datetime(2026-01-10 09:00), "b@example.com", "s-normal",   "192.0.2.20",   "64496",
+    datetime(2026-01-10 10:00), "b@example.com", "s-normal",   "192.0.2.21",   "64496",
+    datetime(2026-01-10 09:00), "c@example.com", "s-too-late", "192.0.2.30",   "64496",
+    datetime(2026-01-12 09:00), "c@example.com", "s-too-late", "203.0.113.60", "64511"
+];
+let firstSeen = events
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstASN = ASN;
+events
+| join kind=inner firstSeen on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + 24h))
+| where ASN != FirstASN
+| summarize FirstReuse = min(TimeGenerated), NewASNs = make_set(ASN) by User, SessionId, FirstTime, FirstASN

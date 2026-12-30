@@ -1,0 +1,68 @@
+// TEST. All data is made up. Paste the whole file into a Log Analytics query window.
+// Expected: one row for aaaaaaaa-0000-0000-0000-000000000001: Deleted 3, FailedDeletes 1, GuardsRemoved 1, Critical.
+// The second identity deleted two accounts, removed no locks, and must not appear.
+let AzureActivity = datatable(Offset:timespan, OperationNameValue:string, ActivityStatusValue:string, CorrelationId:string, SubscriptionId:string, Caller:string, CallerIpAddress:string, Claims:string, Claims_d:dynamic, Properties_d:dynamic, _ResourceId:string) [
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "d0", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/locked"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Failure", "d0", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/locked"}), "",
+    3h, "Microsoft.Authorization/locks/delete", "Start", "d1", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/locks/one"}), "",
+    3h, "Microsoft.Authorization/locks/delete", "Success", "d1", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/locks/one"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "d2", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/0"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Success", "d2", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/0"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "d3", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/1"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Success", "d3", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/1"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "d4", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/2"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Success", "d4", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/storage/2"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "e0", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/storage/test0"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Success", "e0", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/storage/test0"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Start", "e1", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/storage/test1"}), "",
+    3h, "Microsoft.Storage/storageAccounts/delete", "Success", "e1", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/storage/test1"}), ""
+]
+| extend TimeGenerated = now() - Offset;
+// Detection 4: one identity deletes many data or backup resources, or strips their protection first.
+let lookback = 1d;
+let window = 1h;
+let deleteThreshold = 5;
+let oidClaim = "http://schemas.microsoft.com/identity/claims/objectidentifier";
+let dataDeletes = dynamic([
+    "Microsoft.Storage/storageAccounts/delete",
+    "Microsoft.Compute/snapshots/delete",
+    "Microsoft.Compute/restorePointCollections/delete",
+    "Microsoft.RecoveryServices/Vaults/backupFabrics/protectionContainers/delete"]);
+let guardDeletes = dynamic([
+    "Microsoft.Authorization/locks/delete",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies/delete"]);
+let encryptionSetup = dynamic([
+    "Microsoft.Storage/storageAccounts/encryptionScopes/write"]);
+AzureActivity
+| where TimeGenerated > ago(lookback)
+| extend Kind = case(
+    OperationNameValue in~ (dataDeletes), "data",
+    OperationNameValue in~ (guardDeletes), "guard",
+    OperationNameValue in~ (encryptionSetup), "encrypt",
+    "")
+| where isnotempty(Kind)
+| extend
+    ActorId = tolower(coalesce(tostring(Claims_d[oidClaim]), tostring(parse_json(Claims)[oidClaim]), Caller)),
+    Target = tolower(coalesce(tostring(Properties_d.entity), _ResourceId))
+// Each operation is logged more than once, so reduce it to one row before counting.
+| summarize
+    StartTime = min(TimeGenerated),
+    Caller = take_anyif(Caller, isnotempty(Caller)),
+    CallerIP = take_anyif(CallerIpAddress, isnotempty(CallerIpAddress)),
+    Succeeded = countif(ActivityStatusValue in~ ("Success", "Succeeded")) > 0,
+    Failed = countif(ActivityStatusValue in~ ("Failure", "Failed")) > 0
+    by CorrelationId, ActorId, Kind, Target, SubscriptionId
+| summarize
+    FirstAction = min(StartTime),
+    LastAction = max(StartTime),
+    Deleted = dcountif(Target, Kind == "data" and Succeeded),
+    FailedDeletes = dcountif(Target, Kind == "data" and Failed and not(Succeeded)),
+    GuardsRemoved = dcountif(Target, Kind == "guard" and Succeeded),
+    EncryptionScopes = dcountif(Target, Kind == "encrypt" and Succeeded),
+    Subscriptions = dcount(SubscriptionId),
+    IPs = make_set(CallerIP, 10),
+    Caller = take_anyif(Caller, isnotempty(Caller))
+    by ActorId, WindowStart = bin(StartTime, window)
+| where Deleted >= deleteThreshold or (GuardsRemoved > 0 and Deleted + FailedDeletes + EncryptionScopes > 0)
+| extend Priority = case(GuardsRemoved > 0 and Deleted > 0, "Critical", "High")
+| order by GuardsRemoved desc, Deleted desc

@@ -1,0 +1,39 @@
+// Hunt 1: an account becomes a powerful admin outside PIM,
+// and what it changed in its first 24 hours.
+let lookback = 7d;
+let window = 24h;
+let powerfulRoles = dynamic([
+    "Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator",
+    "Application Administrator", "Cloud Application Administrator", "Hybrid Identity Administrator",
+    "Security Administrator", "Conditional Access Administrator", "Exchange Administrator", "User Administrator"]);
+let grants = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | where LoggedByService =~ "Core Directory" and OperationName =~ "Add member to role" and Result =~ "success"
+    | where Identity !in ("MS-PIM", "MS-PIM-Fairfax")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("User", "ServicePrincipal")
+        | extend AccountId = tostring(Target.id),
+                 Account = coalesce(tostring(Target.userPrincipalName), tostring(Target.displayName)),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "Role.DisplayName"
+        | extend Role = trim(@'"', tostring(Property.newValue)))
+    | where Role in (powerfulRoles)
+    | project GrantTime = TimeGenerated, Account, AccountId, Role,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+        GrantedFrom = tostring(InitiatedBy.user.ipAddress),
+        GrantedToSelf = AccountId == tostring(InitiatedBy.user.id);
+let actions = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | extend AccountId = coalesce(tostring(InitiatedBy.user.id), tostring(InitiatedBy.app.servicePrincipalId))
+    | where isnotempty(AccountId)
+    | project ActionTime = TimeGenerated, AccountId, Action = OperationName;
+grants
+| join kind=leftouter actions on AccountId
+| extend InWindow = isnotnull(ActionTime) and ActionTime > GrantTime and ActionTime <= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    FirstChange = minif(ActionTime, InWindow),
+    Actions = make_set_if(Action, InWindow, 20)
+    by GrantTime, Account, AccountId, Role, GrantedBy, GrantedFrom, GrantedToSelf
+| order by GrantedToSelf desc, ChangesMade desc

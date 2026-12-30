@@ -1,0 +1,65 @@
+// TEST. All data is made up. Paste the whole file into a Log Analytics query window.
+// Expected: one row for svc-admin@lab.example: Subscriptions 2, AssignedToSelf 2, MinutesToOwner 60 (59-61 is fine).
+// it-admin must not appear: one Reader assignment and one failed Owner assignment.
+let AuditLogs = datatable(Offset:timespan, OperationName:string, Result:string, InitiatedBy:dynamic, TargetResources:dynamic) [
+    5h, "User has elevated their access to User Access Administrator for their Azure Resources", "success", dynamic({"user": {"id": "aaaaaaaa-0000-0000-0000-000000000001", "userPrincipalName": "svc-admin@lab.example", "ipAddress": "203.0.113.50"}}), dynamic([]),
+    5h, "User has elevated their access to User Access Administrator for their Azure Resources", "success", dynamic({"user": {"id": "bbbbbbbb-0000-0000-0000-000000000002", "userPrincipalName": "it-admin@lab.example", "ipAddress": "192.0.2.20"}}), dynamic([])
+]
+| extend TimeGenerated = now() - Offset;
+let AzureActivity = datatable(Offset:timespan, OperationNameValue:string, ActivityStatusValue:string, CorrelationId:string, SubscriptionId:string, Caller:string, CallerIpAddress:string, Claims:string, Claims_d:dynamic, Properties_d:dynamic, _ResourceId:string) [
+    4h, "Microsoft.Authorization/roleAssignments/write", "Start", "c1", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c1", "requestbody": "{\"Properties\": {\"PrincipalId\": \"aaaaaaaa-0000-0000-0000-000000000001\", \"RoleDefinitionId\": \"/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\"}}"}), "",
+    4h, "Microsoft.Authorization/roleAssignments/write", "Success", "c1", "sub-1", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c1"}), "",
+    4h, "Microsoft.Authorization/roleAssignments/write", "Start", "c2", "sub-2", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/subscriptions/sub-2/providers/Microsoft.Authorization/roleAssignments/c2", "requestbody": "{\"Properties\": {\"PrincipalId\": \"aaaaaaaa-0000-0000-0000-000000000001\", \"RoleDefinitionId\": \"/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\"}}"}), "",
+    4h, "Microsoft.Authorization/roleAssignments/write", "Success", "c2", "sub-2", "aaaaaaaa-0000-0000-0000-000000000001@lab.example", "203.0.113.50", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "aaaaaaaa-0000-0000-0000-000000000001"}), dynamic({"entity": "/subscriptions/sub-2/providers/Microsoft.Authorization/roleAssignments/c2"}), "",
+    4h, "Microsoft.Authorization/roleAssignments/write", "Start", "c3", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c3", "requestbody": "{\"Properties\": {\"PrincipalId\": \"bbbbbbbb-0000-0000-0000-000000000002\", \"RoleDefinitionId\": \"/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7\"}}"}), "",
+    4h, "Microsoft.Authorization/roleAssignments/write", "Success", "c3", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c3"}), "",
+    3h, "Microsoft.Authorization/roleAssignments/write", "Start", "c4", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c4", "requestbody": "{\"Properties\": {\"PrincipalId\": \"bbbbbbbb-0000-0000-0000-000000000002\", \"RoleDefinitionId\": \"/providers/Microsoft.Authorization/roleDefinitions/8e3af657-a8ff-443c-a75c-2fe8c4bcb635\"}}"}), "",
+    3h, "Microsoft.Authorization/roleAssignments/write", "Failure", "c4", "sub-1", "bbbbbbbb-0000-0000-0000-000000000002@lab.example", "192.0.2.20", "", dynamic({"http://schemas.microsoft.com/identity/claims/objectidentifier": "bbbbbbbb-0000-0000-0000-000000000002"}), dynamic({"entity": "/subscriptions/sub-1/providers/Microsoft.Authorization/roleAssignments/c4"}), ""
+]
+| extend TimeGenerated = now() - Offset;
+// Detection 3: someone elevates to User Access Administrator, then assigns the Owner role.
+// Elevation is a tenant-level event, so it is read from the Entra audit logs.
+let lookback = 1d;
+let window = 24h;
+let ownerRole = "8e3af657-a8ff-443c-a75c-2fe8c4bcb635";
+let oidClaim = "http://schemas.microsoft.com/identity/claims/objectidentifier";
+let elevations = AuditLogs
+    | where TimeGenerated > ago(lookback + window)
+    | where OperationName has "elevated their access to User Access Administrator"
+    | where Result =~ "success"
+    | project ElevatedTime = TimeGenerated,
+        ActorId = tolower(tostring(InitiatedBy.user.id)),
+        Actor = tostring(InitiatedBy.user.userPrincipalName),
+        ElevatedFromIP = tostring(InitiatedBy.user.ipAddress)
+    | where isnotempty(ActorId);
+let ownerAssignments = AzureActivity
+    | where TimeGenerated > ago(lookback + window)
+    | where OperationNameValue =~ "Microsoft.Authorization/roleAssignments/write"
+    | extend
+        Body = tostring(Properties_d.requestbody),
+        Assignment = tolower(tostring(Properties_d.entity)),
+        ActorId = tolower(coalesce(tostring(Claims_d[oidClaim]), tostring(parse_json(Claims)[oidClaim])))
+    | extend
+        RoleId = tolower(extract(@"(?i)roleDefinitions/([0-9a-f-]{36})", 1, Body)),
+        AssignedTo = tolower(extract(@"(?i)principalId\W+([0-9a-f-]{36})", 1, Body))
+    // The role is on the "started" record and the outcome is on the final one, so merge them first.
+    | summarize
+        AssignedTime = min(TimeGenerated),
+        RoleId = take_anyif(RoleId, isnotempty(RoleId)),
+        AssignedTo = take_anyif(AssignedTo, isnotempty(AssignedTo)),
+        ActorId = take_anyif(ActorId, isnotempty(ActorId)),
+        Succeeded = countif(ActivityStatusValue in~ ("Success", "Succeeded"))
+        by CorrelationId, Assignment, SubscriptionId
+    | where Succeeded > 0 and RoleId == ownerRole and isnotempty(ActorId);
+elevations
+| join kind=inner ownerAssignments on ActorId
+| where AssignedTime between (ElevatedTime .. (ElevatedTime + window))
+| where AssignedTime > ago(lookback)
+| summarize
+    FirstOwnerAssignment = min(AssignedTime),
+    Subscriptions = dcount(SubscriptionId),
+    AssignedToSelf = countif(AssignedTo == ActorId),
+    AssignedTo = make_set(AssignedTo, 20)
+    by Actor, ActorId, ElevatedTime, ElevatedFromIP
+| extend MinutesToOwner = datetime_diff("minute", FirstOwnerAssignment, ElevatedTime)
+| order by Subscriptions desc, MinutesToOwner asc

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hunting OAuth consent abuse | Premanshu Sinha</title>
+<meta name="description" content="A KQL threat hunt for malicious OAuth app consent in Entra ID, from the approval to what the app did with it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2{font-weight:800;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,68px);max-width:17ch}h2{font-size:clamp(27px,3.2vw,38px);margin:72px 0 18px}
+h3{font-size:20px;line-height:1.3;margin:40px 0 8px}
+a{color:var(--accent);text-underline-offset:4px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px) clamp(44px,6vw,76px)}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:64px;font-weight:700;margin-bottom:clamp(20px,4vw,48px)}
+header :focus-visible{outline-color:#fff}
+header p{font-size:20px;max-width:60ch;margin-top:22px;color:#e4f1f5}
+.in{max-width:1000px;margin:auto}
+main{padding:0 max(5vw,20px) 88px}
+main p,main ul,main ol{max-width:70ch}main p+p{margin-top:14px}main ul,main ol{padding-left:22px;margin-top:12px}li+li{margin-top:8px}
+.draft{background:var(--tint);border-bottom:1px solid var(--rule);padding:14px max(5vw,20px);font-weight:600}
+.box{background:var(--tint);border-radius:24px;padding:28px;margin-top:40px}.box h2{margin:0 0 12px;font-size:26px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0!important;margin-top:26px!important;max-width:none!important}
+.flow li{margin:0;border-radius:20px;padding:20px;background:var(--tint);border-top:6px solid var(--quiet);font-size:15px;line-height:1.5}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:8px}.flow .bad{border-color:var(--coral)}.flow .good{border-color:var(--aqua)}
+figure{margin-top:20px;border-radius:18px;overflow:hidden;background:#0a1c30;color:#e4f1f5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 20px;background:#15395a;font-weight:700;font-size:15px}
+.copy{font:inherit;color:#0b1f33;background:var(--aqua);border:0;border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+pre{margin:0;padding:20px;overflow-x:auto;font:14px/1.6 Consolas,Menlo,monospace}pre i{color:#8fc9c0;font-style:normal}
+.scroll{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.todo{border:2px dashed var(--coral);border-radius:20px;padding:24px;margin-top:18px}
+.src li{overflow-wrap:anywhere}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.box{padding:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+
+<body>
+<header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
+<h1>The app you approved: hunting OAuth consent abuse</h1>
+<p>One click on “Accept” can give a stranger’s app access to a mailbox. This hunt finds risky approvals, then checks what the app did.</p></div></header>
+<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<main><div class="in">
+<section class="box"><h2>In short</h2><ul><li>The user signs in on the real Microsoft page and approves an app. No password is stolen, so sign-in checks may see nothing wrong.</li><li>The best lead is an app new to the organization that asks for mail or files. The request for “offline access” means it can keep working when the user is away.</li><li>Resetting the password is not the fix. Remove the app’s permissions and disable it.</li></ul></section>
+<h2>How the attack works</h2>
+<p>Apps ask for permission through OAuth. A malicious one uses a believable name, asks for access to mail or files, and waits for someone to accept. Microsoft’s incident responders found that a small group of permissions, led by mail, contacts and files, appears in 99% of the consent phishing attacks they observed <a href="#s1">[1]</a>.</p>
+<p>Attackers also use apps after breaking in. In 2023 Microsoft described one actor creating around 17,000 apps across different tenants from compromised accounts, then using them to read mail and send phishing <a href="#s2">[2]</a>.</p>
+<ol class="flow"><li><b>User gets a link</b>It leads to a real Microsoft permission screen.</li><li class="bad"><b>User accepts</b>The app receives access to mail or files.</li><li class="bad"><b>App collects data</b>It works through Microsoft Graph, with no user present.</li><li class="good"><b>Hunt finds it</b>A new app with sensitive access stands out.</li></ol>
+<h2>Hypothesis</h2>
+<p>If a user approved a malicious app, the audit log will show consent to an app the organization has not used before, with permissions to read mail, files or contacts.</p>
+<p>I look at the permission and the novelty together. Mail access alone is common among real apps, and new apps appear all the time.</p>
+<h2>The hunt</h2>
+<h3>1. Find new apps with sensitive access</h3>
+<p>This query lists apps approved in the last 7 days that were not approved in the 30 days before. It keeps those granted sensitive permissions, based on Microsoft’s list of commonly misused ones <a href="#s1">[1]</a>. Permission names are matched exactly, because a loose match would confuse Mail.ReadBasic with Mail.Read. Microsoft’s own Sentinel rule makes the same point <a href="#s3">[3]</a>.</p>
+<figure><figcaption>New app, sensitive access<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 1: an app not approved in the previous 30 days is granted access to mail or files.</i>
+let recent = 7d;
+let baseline = 30d;
+let sensitive = dynamic([
+    "Mail.Read", "Mail.ReadWrite", "Mail.Send", "Mail.Read.Shared", "Mail.ReadWrite.Shared",
+    "MailboxSettings.ReadWrite", "EWS.AccessAsUser.All",
+    "Files.Read", "Files.Read.All", "Files.ReadWrite", "Files.ReadWrite.All",
+    "Contacts.Read", "Contacts.ReadWrite", "People.Read", "Notes.Read", "Notes.Read.All",
+    "Directory.AccessAsUser.All", "user_impersonation"]);
+let consents = AuditLogs
+    | where TimeGenerated &gt; ago(baseline + recent)
+    | where OperationName =~ "Consent to application" and Result =~ "success"
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) =~ "ServicePrincipal"
+        | extend AppName = tostring(Target.displayName),
+                 ServicePrincipalId = tostring(Target.id),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "ConsentAction.Permissions"
+        | extend Granted = tostring(Property.newValue));
+let knownApps = consents
+    | where TimeGenerated &lt; ago(recent)
+    | distinct ServicePrincipalId;
+consents
+| where TimeGenerated &gt;= ago(recent)
+| join kind=leftanti knownApps on ServicePrincipalId
+| extend ConsentType = extract(@"ConsentType:\s*(\w+)", 1, Granted),
+         Scopes = split(strcat_array(extract_all(@"Scope:\s*([^,\]]+)", Granted), " "), " ")
+<i>// Exact names, so Mail.ReadBasic does not match Mail.Read.</i>
+| extend SensitiveScopes = set_intersect(Scopes, sensitive)
+| where array_length(SensitiveScopes) &gt; 0
+| project TimeGenerated, AppName, ServicePrincipalId,
+    ApprovedBy = tostring(InitiatedBy.user.userPrincipalName),
+    ApprovedFrom = tostring(InitiatedBy.user.ipAddress),
+    WholeTenant = ConsentType =~ "AllPrincipals",
+    KeepsAccess = set_has_element(Scopes, "offline_access"),
+    SensitiveScopes
+| order by WholeTenant desc, TimeGenerated desc</code></pre></figure>
+<h3>2. Find apps that act on their own</h3>
+<p>Some permissions belong to the app itself and need no signed-in user. In 2024 Microsoft reported that Midnight Blizzard granted its apps <code>full_access_as_app</code>, which opens mailboxes across Exchange Online <a href="#s4">[4]</a>. Grants made by another app rank first, because that is how it was done there.</p>
+<figure><figcaption>App-only access to mail or files<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 2: an app gains mail or file access of its own, with no user involved.</i>
+<i>// This is the route Microsoft described for Midnight Blizzard in 2024.</i>
+let powerful = dynamic([
+    "full_access_as_app", "Mail.Read", "Mail.ReadWrite", "Mail.Send",
+    "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All"]);
+AuditLogs
+| where TimeGenerated &gt; ago(14d)
+| where OperationName =~ "Add app role assignment to service principal" and Result =~ "success"
+| mv-expand Target = TargetResources
+| mv-apply Property = Target.modifiedProperties on (
+    summarize Properties = make_bag(bag_pack(
+        tostring(Property.displayName),
+        trim(@'["\s]+', tostring(Property.newValue)))))
+| extend Permission = tostring(Properties["AppRole.Value"]),
+         AppName = tostring(Properties["ServicePrincipal.DisplayName"]),
+         ServicePrincipalId = tostring(Properties["ServicePrincipal.ObjectID"])
+| where Permission in (powerful)
+| extend GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+         GrantedByApp = isnotempty(tostring(InitiatedBy.app.servicePrincipalId))
+| summarize Granted = min(TimeGenerated), Permissions = make_set(Permission, 20)
+    by AppName, ServicePrincipalId, GrantedBy, GrantedByApp
+| order by GrantedByApp desc, Granted desc</code></pre></figure>
+<h3>3. Check what the app did</h3>
+<p>Consent shows what an app could do. Microsoft Graph logs show what it did. The first two queries return a service principal ID. Look that app up under Enterprise applications in Entra ID to get its application ID, then put it into this query to see how much mail and how many files it requested, and for which users.</p>
+<figure><figcaption>Suspect app activity in Graph<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Pivot: what a suspect app did through Microsoft Graph, user by user.</i>
+<i>// Use the application (client) ID, not the service principal ID.</i>
+let suspectApps = dynamic(["&lt;application-id&gt;"]);
+MicrosoftGraphActivityLogs
+| where TimeGenerated &gt; ago(7d)
+| where AppId in~ (suspectApps)
+| summarize
+    FirstRequest = min(TimeGenerated),
+    LastRequest = max(TimeGenerated),
+    Requests = count(),
+    Refused = countif(ResponseStatusCode in (401, 403)),
+    MailRequests = countif(RequestUri contains "/messages"),
+    MailSent = countif(RequestMethod == "POST" and RequestUri contains "/sendMail"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    MegabytesReturned = round(sum(tolong(ResponseSizeBytes)) / 1048576.0, 1),
+    IPs = make_set(IPAddress, 20),
+    Agents = make_set(UserAgent, 10)
+    by AppId, UserId
+| order by MailRequests desc, FileRequests desc</code></pre></figure>
+<h2>Telling real leads from noise</h2>
+<div class="scroll"><table><thead><tr><th>Likely harmless</th><th>Why it appears</th><th>How to check</th></tr></thead><tbody><tr><td>A new business tool</td><td>A team starts using a real product</td><td>Known vendor, verified publisher, several users in one team</td></tr><tr><td>Mail and calendar apps</td><td>They need mailbox access to work</td><td>Well-known app, permissions match its purpose</td></tr><tr><td>IT rolling out an app</td><td>An administrator approves it for everyone</td><td>A change ticket exists and the approver expects it</td></tr></tbody></table></div>
+<p style="margin-top:18px">Escalate faster when the app has a generic or misspelled name, no verified publisher, or starts reading mail within minutes of approval.</p>
+<h2>Test results</h2>
+<div class="todo"><p><b>Not tested yet.</b> This section will show what each query returned in a private test tenant, the false positives found, and what changed as a result.</p></div>
+<h3>Logic test</h3>
+<p>The main query can be checked without any tenant. The test uses four made-up approvals and should return one app, <code>Invoice Viewer</code>.</p>
+<details><summary>Show the test query</summary><figure><figcaption>Synthetic test<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Logic test for 01-new-app-risky-access, using made-up rows. Needs no real data.</i>
+<i>// Expected: one row: Invoice Viewer, approved by a@example.com, WholeTenant false,</i>
+<i>// KeepsAccess true, SensitiveScopes ["Mail.Read"].</i>
+<i>// Ignored: Known CRM was approved 20 days ago, Mail Counter only has Mail.ReadBasic.</i>
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    60, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-1","displayName":"Invoice Viewer","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] =&gt; [[Id: 1, ConsentType: Principal, Scope: User.Read Mail.Read offline_access, CreatedDateTime: ]]\""}]}]),
+    28800, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-b","userPrincipalName":"b@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-2","displayName":"Known CRM","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] =&gt; [[Id: 1, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]\""}]}]),
+    90, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-c","userPrincipalName":"c@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-2","displayName":"Known CRM","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] =&gt; [[Id: 1, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]\""}]}]),
+    30, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-d","userPrincipalName":"d@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-3","displayName":"Mail Counter","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] =&gt; [[Id: 1, ConsentType: Principal, Scope: User.Read Mail.ReadBasic, CreatedDateTime: ]]\""}]}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+<i>// Hunt 1: an app not approved in the previous 30 days is granted access to mail or files.</i>
+let recent = 7d;
+let baseline = 30d;
+let sensitive = dynamic([
+    "Mail.Read", "Mail.ReadWrite", "Mail.Send", "Mail.Read.Shared", "Mail.ReadWrite.Shared",
+    "MailboxSettings.ReadWrite", "EWS.AccessAsUser.All",
+    "Files.Read", "Files.Read.All", "Files.ReadWrite", "Files.ReadWrite.All",
+    "Contacts.Read", "Contacts.ReadWrite", "People.Read", "Notes.Read", "Notes.Read.All",
+    "Directory.AccessAsUser.All", "user_impersonation"]);
+let consents = AuditLogs
+    | where TimeGenerated &gt; ago(baseline + recent)
+    | where OperationName =~ "Consent to application" and Result =~ "success"
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) =~ "ServicePrincipal"
+        | extend AppName = tostring(Target.displayName),
+                 ServicePrincipalId = tostring(Target.id),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "ConsentAction.Permissions"
+        | extend Granted = tostring(Property.newValue));
+let knownApps = consents
+    | where TimeGenerated &lt; ago(recent)
+    | distinct ServicePrincipalId;
+consents
+| where TimeGenerated &gt;= ago(recent)
+| join kind=leftanti knownApps on ServicePrincipalId
+| extend ConsentType = extract(@"ConsentType:\s*(\w+)", 1, Granted),
+         Scopes = split(strcat_array(extract_all(@"Scope:\s*([^,\]]+)", Granted), " "), " ")
+<i>// Exact names, so Mail.ReadBasic does not match Mail.Read.</i>
+| extend SensitiveScopes = set_intersect(Scopes, sensitive)
+| where array_length(SensitiveScopes) &gt; 0
+| project TimeGenerated, AppName, ServicePrincipalId,
+    ApprovedBy = tostring(InitiatedBy.user.userPrincipalName),
+    ApprovedFrom = tostring(InitiatedBy.user.ipAddress),
+    WholeTenant = ConsentType =~ "AllPrincipals",
+    KeepsAccess = set_has_element(Scopes, "offline_access"),
+    SensitiveScopes
+| order by WholeTenant desc, TimeGenerated desc</code></pre></figure></details>
+<h2>If a lead is confirmed</h2>
+<ol><li>Disable the app in Entra ID. Microsoft notes that a disabled app cannot get new tokens, and other users cannot approve it <a href="#s1">[1]</a>.</li><li>Remove the permissions it was granted, for every user who approved it.</li><li>Review what it read, sent or downloaded, using the third query.</li><li>Check whether the account was compromised first. If it was, treat the app as one of several footholds.</li></ol>
+<p style="margin-top:16px">To prevent a repeat, let users approve only apps from verified publishers, which is Microsoft’s recommendation <a href="#s5">[5]</a>, and send everything else to an administrator for review.</p>
+<h2>ATT&amp;CK mapping</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>The user opens the lure</td><td>Spearphishing Link</td><td><a href="https://attack.mitre.org/techniques/T1566/002/">T1566.002</a></td></tr><tr><td>The user approves the app</td><td>Steal Application Access Token</td><td><a href="https://attack.mitre.org/techniques/T1528/">T1528</a></td></tr><tr><td>The app uses its access</td><td>Application Access Token</td><td><a href="https://attack.mitre.org/techniques/T1550/001/">T1550.001</a></td></tr><tr><td>The app reads mail</td><td>Remote Email Collection</td><td><a href="https://attack.mitre.org/techniques/T1114/002/">T1114.002</a></td></tr></tbody></table></div>
+<h2>Limits</h2>
+<ul><li>The first query knows only the last 37 days. An older app looks new when another user approves it, and a malicious app approved before the last 7 days is not listed. Microsoft saw one actor wait months before using its apps <a href="#s2">[2]</a>, so a first run should look back further.</li><li>The Graph query misses apps that read mail through older routes, such as Exchange Web Services.</li><li>The permission list is a starting point. It needs adjusting to what matters in each organization.</li><li>A match is a lead for investigation, not proof of a malicious app.</li></ul>
+<h2>Sources</h2>
+<ol class="src">
+<li id="s1">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-app-consent">App consent grant investigation playbook</a></li>
+<li id="s2">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Threat actors misuse OAuth applications to automate financially driven attacks</a>, December 2023</li>
+<li id="s3">Azure Sentinel repository, <a href="https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/EndUserConsentMailboxOfflineAccess.yaml">end-user consent with mailbox and offline access</a></li>
+<li id="s4">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">Midnight Blizzard: Guidance for responders on nation-state attack</a>, January 2024</li>
+<li id="s5">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent">Configure how users consent to applications</a></li>
+<li id="s6">Microsoft Learn, table references for <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs">AuditLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/microsoftgraphactivitylogs">MicrosoftGraphActivityLogs</a></li></ol>
+<p style="margin-top:56px"><strong>Read next:</strong> <a href="privilege-escalation-hunt.html">New admin, first 24 hours: hunting privilege escalation</a></p>
+</div></main>
+<script>
+{
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const code = b.closest('figure').querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

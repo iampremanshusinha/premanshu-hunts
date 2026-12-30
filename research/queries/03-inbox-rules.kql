@@ -1,0 +1,14 @@
+// Pivot 1: inbox rules created or changed by the suspect users.
+// SameSession = true ties the rule to the suspect session.
+// An empty RuleSession means "unknown", not "clean".
+let suspectUsers = dynamic(["user@example.com"]);
+let suspectSessions = dynamic(["<session-id>"]);
+OfficeActivity
+| where TimeGenerated > ago(7d)
+| where OfficeWorkload == "Exchange"
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| where UserId in~ (suspectUsers)
+| extend RuleSession = tostring(parse_json(tostring(AppAccessContext)).AADSessionId)
+| extend SameSession = RuleSession in (suspectSessions)
+| project TimeGenerated, UserId, Operation, ClientIP, RuleSession, SameSession, Parameters
+| order by TimeGenerated asc

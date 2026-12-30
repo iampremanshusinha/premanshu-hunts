@@ -1,0 +1,32 @@
+// Hunt 2: one session that moves to a different operating system.
+// A session belongs to one browser or app, so it should not start on
+// Windows and continue on Linux.
+let lookback = 7d;
+let window = 24h;
+let interactive = SigninLogs
+    | where TimeGenerated > ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, AppDisplayName,
+        OS = tolower(extract(@"^([A-Za-z]+)", 1, tostring(DeviceDetail.operatingSystem)));
+let nonInteractive = AADNonInteractiveUserSignInLogs
+    | where TimeGenerated > ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, AppDisplayName,
+        OS = tolower(extract(@"^([A-Za-z]+)", 1, tostring(parse_json(DeviceDetail).operatingSystem)));
+let started = interactive
+    | where isnotempty(OS)
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstIP = IPAddress, FirstOS = OS;
+union interactive, nonInteractive
+| where isnotempty(OS)
+| join kind=inner started on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + window))
+| where OS != FirstOS
+| summarize
+    FirstChange = min(TimeGenerated),
+    Events = count(),
+    NewSystems = make_set(OS, 5),
+    NewIPs = make_set(IPAddress, 20),
+    Apps = make_set(AppDisplayName, 20)
+    by UserPrincipalName, SessionId, FirstTime, FirstOS, FirstIP
+| order by FirstChange desc

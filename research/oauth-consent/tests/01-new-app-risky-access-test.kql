@@ -1,0 +1,50 @@
+// Logic test for 01-new-app-risky-access, using made-up rows. Needs no real data.
+// Expected: one row: Invoice Viewer, approved by a@example.com, WholeTenant false,
+// KeepsAccess true, SensitiveScopes ["Mail.Read"].
+// Ignored: Known CRM was approved 20 days ago, Mail Counter only has Mail.ReadBasic.
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    60, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-1","displayName":"Invoice Viewer","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] => [[Id: 1, ConsentType: Principal, Scope: User.Read Mail.Read offline_access, CreatedDateTime: ]]\""}]}]),
+    28800, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-b","userPrincipalName":"b@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-2","displayName":"Known CRM","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] => [[Id: 1, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]\""}]}]),
+    90, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-c","userPrincipalName":"c@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-2","displayName":"Known CRM","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] => [[Id: 1, ConsentType: Principal, Scope: Mail.Read, CreatedDateTime: ]]\""}]}]),
+    30, "Consent to application", "success", "Core Directory", "", dynamic({"user":{"id":"id-d","userPrincipalName":"d@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"ServicePrincipal","id":"sp-3","displayName":"Mail Counter","modifiedProperties":[{"displayName":"ConsentAction.Permissions","newValue":"\"[] => [[Id: 1, ConsentType: Principal, Scope: User.Read Mail.ReadBasic, CreatedDateTime: ]]\""}]}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+// Hunt 1: an app not approved in the previous 30 days is granted access to mail or files.
+let recent = 7d;
+let baseline = 30d;
+let sensitive = dynamic([
+    "Mail.Read", "Mail.ReadWrite", "Mail.Send", "Mail.Read.Shared", "Mail.ReadWrite.Shared",
+    "MailboxSettings.ReadWrite", "EWS.AccessAsUser.All",
+    "Files.Read", "Files.Read.All", "Files.ReadWrite", "Files.ReadWrite.All",
+    "Contacts.Read", "Contacts.ReadWrite", "People.Read", "Notes.Read", "Notes.Read.All",
+    "Directory.AccessAsUser.All", "user_impersonation"]);
+let consents = AuditLogs
+    | where TimeGenerated > ago(baseline + recent)
+    | where OperationName =~ "Consent to application" and Result =~ "success"
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) =~ "ServicePrincipal"
+        | extend AppName = tostring(Target.displayName),
+                 ServicePrincipalId = tostring(Target.id),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "ConsentAction.Permissions"
+        | extend Granted = tostring(Property.newValue));
+let knownApps = consents
+    | where TimeGenerated < ago(recent)
+    | distinct ServicePrincipalId;
+consents
+| where TimeGenerated >= ago(recent)
+| join kind=leftanti knownApps on ServicePrincipalId
+| extend ConsentType = extract(@"ConsentType:\s*(\w+)", 1, Granted),
+         Scopes = split(strcat_array(extract_all(@"Scope:\s*([^,\]]+)", Granted), " "), " ")
+// Exact names, so Mail.ReadBasic does not match Mail.Read.
+| extend SensitiveScopes = set_intersect(Scopes, sensitive)
+| where array_length(SensitiveScopes) > 0
+| project TimeGenerated, AppName, ServicePrincipalId,
+    ApprovedBy = tostring(InitiatedBy.user.userPrincipalName),
+    ApprovedFrom = tostring(InitiatedBy.user.ipAddress),
+    WholeTenant = ConsentType =~ "AllPrincipals",
+    KeepsAccess = set_has_element(Scopes, "offline_access"),
+    SensitiveScopes
+| order by WholeTenant desc, TimeGenerated desc

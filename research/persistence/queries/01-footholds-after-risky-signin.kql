@@ -1,0 +1,41 @@
+// Hunt 1: MFA methods, devices, app approvals and inbox rules added
+// within 24 hours of a risky sign-in.
+let lookback = 7d;
+let window = 24h;
+let riskySignins = SigninLogs
+    | where TimeGenerated > ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | summarize RiskTime = min(TimeGenerated), RiskIPs = make_set(IPAddress, 20)
+        by Account = tolower(UserPrincipalName), SessionId;
+let directoryChanges = AuditLogs
+    | where TimeGenerated > ago(lookback) and Result =~ "success"
+    | where OperationName in~ (
+        "User registered security info", "User registered all required security info",
+        "Register device", "Add registered owner to device", "Consent to application")
+    | project ChangeTime = TimeGenerated, Change = OperationName,
+        Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+        ChangeIP = tostring(InitiatedBy.user.ipAddress);
+let mailboxChanges = OfficeActivity
+    | where TimeGenerated > ago(lookback)
+    | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+    | project ChangeTime = TimeGenerated, Change = Operation, Account = tolower(UserId),
+        ChangeIP = coalesce(extract(@"(\d+\.\d+\.\d+\.\d+)", 1, ClientIP), ClientIP);
+union directoryChanges, mailboxChanges
+| join kind=inner riskySignins on Account
+| where ChangeTime between (RiskTime .. (RiskTime + window))
+// One action can log several events, so count kinds of change, not event names.
+| extend Kind = case(
+    Change has "security info", "MFA method",
+    Change has "device", "Device",
+    Change has "consent", "App approval",
+    "Inbox rule")
+| extend SameIP = set_has_element(RiskIPs, ChangeIP)
+| summarize
+    FirstChange = min(ChangeTime),
+    KindsOfChange = dcount(Kind),
+    Kinds = make_set(Kind, 4),
+    Changes = make_set(Change, 10),
+    FromRiskyIP = countif(SameIP)
+    by Account, SessionId, RiskTime
+| extend MinutesToFirstChange = datetime_diff("minute", FirstChange, RiskTime)
+| order by FromRiskyIP desc, KindsOfChange desc, MinutesToFirstChange asc

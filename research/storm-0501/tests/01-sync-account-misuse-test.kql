@@ -1,0 +1,47 @@
+// TEST. All data is made up. Paste the whole file into a Log Analytics query window.
+// Expected: one row: 203.0.113.50, Azure Portal, NewIP and NewApp true, Priority High.
+// The routine sign-in from 192.0.2.10 and the ordinary user must not appear.
+let SigninLogs = datatable(Offset:timespan, UserPrincipalName:string, UserDisplayName:string, IPAddress:string, AppDisplayName:string, UserAgent:string, ResultType:string) [
+    2h, "user@lab.example", "Lab User", "203.0.113.50", "Azure Portal", "Browser", "0"
+]
+| extend TimeGenerated = now() - Offset;
+let AADNonInteractiveUserSignInLogs = datatable(Offset:timespan, UserPrincipalName:string, UserDisplayName:string, IPAddress:string, AppDisplayName:string, UserAgent:string, ResultType:string) [
+    5d, "sync_srv01_abc@lab.example", "On-Premises Directory Synchronization Service Account", "192.0.2.10", "Microsoft Azure Active Directory Connect", "", "0",
+    3h, "sync_srv01_abc@lab.example", "On-Premises Directory Synchronization Service Account", "192.0.2.10", "Microsoft Azure Active Directory Connect", "", "0",
+    2h, "sync_srv01_abc@lab.example", "On-Premises Directory Synchronization Service Account", "203.0.113.50", "Azure Portal", "Tool", "0"
+]
+| extend TimeGenerated = now() - Offset;
+// Detection 1: the Entra Connect sync account signs in from somewhere new, or to something new.
+// This account normally repeats the same sign-in from the same server, so any change matters.
+let lookback = 1d;
+let baseline = 13d; // 14 days in total, the most a scheduled Sentinel rule can read
+let syncName = "On-Premises Directory Synchronization Service Account";
+let syncSignins = materialize(
+    union
+        (SigninLogs
+        | where TimeGenerated > ago(lookback + baseline)
+        | where UserDisplayName has syncName or UserPrincipalName startswith "sync_"
+        | project TimeGenerated, Account = tolower(UserPrincipalName), IPAddress, AppDisplayName, UserAgent, ResultCode = tostring(ResultType)),
+        (AADNonInteractiveUserSignInLogs
+        | where TimeGenerated > ago(lookback + baseline)
+        | where UserDisplayName has syncName or UserPrincipalName startswith "sync_"
+        | project TimeGenerated, Account = tolower(UserPrincipalName), IPAddress, AppDisplayName, UserAgent, ResultCode = tostring(ResultType)));
+let known = syncSignins
+    | where TimeGenerated <= ago(lookback) and ResultCode == "0";
+let knownIPs = known | distinct Account, IPAddress | extend SeenIP = 1;
+let knownApps = known | distinct Account, AppDisplayName | extend SeenApp = 1;
+syncSignins
+| where TimeGenerated > ago(lookback)
+| join kind=leftouter knownIPs on Account, IPAddress
+| join kind=leftouter knownApps on Account, AppDisplayName
+| extend NewIP = isnull(SeenIP), NewApp = isnull(SeenApp)
+| where NewIP or NewApp
+| summarize
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated),
+    Successes = countif(ResultCode == "0"),
+    Failures = countif(ResultCode != "0"),
+    Agents = make_set(UserAgent, 10)
+    by Account, IPAddress, AppDisplayName, NewIP, NewApp
+| extend Priority = case(NewIP and NewApp and Successes > 0, "High", Successes > 0, "Medium", "Low")
+| order by Successes desc, FirstSeen asc

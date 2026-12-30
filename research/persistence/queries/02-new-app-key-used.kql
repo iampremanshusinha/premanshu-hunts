@@ -1,0 +1,34 @@
+// Hunt 2: a new secret or certificate is added to an app, and then used.
+// The key ID links the change to the sign-in, so this follows the exact key.
+let lookback = 14d;
+let newKeys = AuditLogs
+    | where TimeGenerated > ago(lookback) and Result =~ "success"
+    | where OperationName has_any ("Add service principal credentials", "Certificates and secrets management")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("Application", "ServicePrincipal")
+        | extend AppName = tostring(Target.displayName), Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "KeyDescription"
+        | extend KeysAfter = extract_all(@"KeyIdentifier=([0-9a-fA-F-]+)", tostring(Property.newValue)),
+                 KeysBefore = extract_all(@"KeyIdentifier=([0-9a-fA-F-]+)", tostring(Property.oldValue)))
+    | extend Added = set_difference(coalesce(KeysAfter, dynamic([])), coalesce(KeysBefore, dynamic([])))
+    | mv-expand KeyId = Added to typeof(string)
+    | where isnotempty(KeyId)
+    | summarize AddedAt = min(TimeGenerated),
+        AddedBy = take_any(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))),
+        AddedFrom = take_any(tostring(InitiatedBy.user.ipAddress))
+        by KeyId = tolower(KeyId), AppName;
+AADServicePrincipalSignInLogs
+| where TimeGenerated > ago(lookback) and ResultType in ("0", "Success")
+| extend KeyId = tolower(ServicePrincipalCredentialKeyId)
+| where isnotempty(KeyId)
+| join kind=inner newKeys on KeyId
+| where TimeGenerated >= AddedAt
+| summarize
+    FirstUsed = min(TimeGenerated),
+    Signins = count(),
+    IPs = make_set(IPAddress, 20),
+    Resources = make_set(ResourceDisplayName, 20)
+    by AppName, ServicePrincipalId, KeyId, AddedAt, AddedBy, AddedFrom
+| extend MinutesToUse = datetime_diff("minute", FirstUsed, AddedAt)
+| order by MinutesToUse asc

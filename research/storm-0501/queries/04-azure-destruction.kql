@@ -1,0 +1,48 @@
+// Detection 4: one identity deletes many data or backup resources, or strips their protection first.
+let lookback = 1d;
+let window = 1h;
+let deleteThreshold = 5;
+let oidClaim = "http://schemas.microsoft.com/identity/claims/objectidentifier";
+let dataDeletes = dynamic([
+    "Microsoft.Storage/storageAccounts/delete",
+    "Microsoft.Compute/snapshots/delete",
+    "Microsoft.Compute/restorePointCollections/delete",
+    "Microsoft.RecoveryServices/Vaults/backupFabrics/protectionContainers/delete"]);
+let guardDeletes = dynamic([
+    "Microsoft.Authorization/locks/delete",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies/delete"]);
+let encryptionSetup = dynamic([
+    "Microsoft.Storage/storageAccounts/encryptionScopes/write"]);
+AzureActivity
+| where TimeGenerated > ago(lookback)
+| extend Kind = case(
+    OperationNameValue in~ (dataDeletes), "data",
+    OperationNameValue in~ (guardDeletes), "guard",
+    OperationNameValue in~ (encryptionSetup), "encrypt",
+    "")
+| where isnotempty(Kind)
+| extend
+    ActorId = tolower(coalesce(tostring(Claims_d[oidClaim]), tostring(parse_json(Claims)[oidClaim]), Caller)),
+    Target = tolower(coalesce(tostring(Properties_d.entity), _ResourceId))
+// Each operation is logged more than once, so reduce it to one row before counting.
+| summarize
+    StartTime = min(TimeGenerated),
+    Caller = take_anyif(Caller, isnotempty(Caller)),
+    CallerIP = take_anyif(CallerIpAddress, isnotempty(CallerIpAddress)),
+    Succeeded = countif(ActivityStatusValue in~ ("Success", "Succeeded")) > 0,
+    Failed = countif(ActivityStatusValue in~ ("Failure", "Failed")) > 0
+    by CorrelationId, ActorId, Kind, Target, SubscriptionId
+| summarize
+    FirstAction = min(StartTime),
+    LastAction = max(StartTime),
+    Deleted = dcountif(Target, Kind == "data" and Succeeded),
+    FailedDeletes = dcountif(Target, Kind == "data" and Failed and not(Succeeded)),
+    GuardsRemoved = dcountif(Target, Kind == "guard" and Succeeded),
+    EncryptionScopes = dcountif(Target, Kind == "encrypt" and Succeeded),
+    Subscriptions = dcount(SubscriptionId),
+    IPs = make_set(CallerIP, 10),
+    Caller = take_anyif(Caller, isnotempty(Caller))
+    by ActorId, WindowStart = bin(StartTime, window)
+| where Deleted >= deleteThreshold or (GuardsRemoved > 0 and Deleted + FailedDeletes + EncryptionScopes > 0)
+| extend Priority = case(GuardsRemoved > 0 and Deleted > 0, "Critical", "High")
+| order by GuardsRemoved desc, Deleted desc

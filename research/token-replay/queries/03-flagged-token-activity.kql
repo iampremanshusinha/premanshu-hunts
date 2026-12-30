@@ -1,0 +1,34 @@
+// Hunt 3: what a session did after Entra flagged its token as anomalous.
+// Needs Entra ID Protection risk events as well as Graph activity logs.
+let lookback = 7d;
+let flagged = AADUserRiskEvents
+    | where TimeGenerated > ago(lookback)
+    | where RiskEventType == "anomalousToken" and isnotempty(RequestId)
+    | summarize arg_max(TimeGenerated, *) by RequestId
+    | project RequestId, RiskLevel, RiskState, RiskTime = ActivityDateTime;
+let flaggedSessions = union
+    (SigninLogs
+    | where TimeGenerated > ago(lookback)
+    | project RequestId = Id, SessionId, UserPrincipalName),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated > ago(lookback)
+    | project RequestId = Id, SessionId, UserPrincipalName)
+    | where isnotempty(SessionId)
+    | join kind=inner flagged on RequestId
+    | summarize RiskTime = min(RiskTime), RiskLevels = make_set(RiskLevel, 5), RiskStates = make_set(RiskState, 5)
+        by SessionId, UserPrincipalName;
+MicrosoftGraphActivityLogs
+| where TimeGenerated > ago(lookback)
+| where isnotempty(SessionId)
+| join kind=inner flaggedSessions on SessionId
+| where TimeGenerated >= RiskTime
+| summarize
+    FirstRequest = min(TimeGenerated),
+    LastRequest = max(TimeGenerated),
+    Requests = count(),
+    Changes = countif(RequestMethod in ("POST", "PATCH", "PUT", "DELETE")),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    IPs = make_set(IPAddress, 20)
+    by UserPrincipalName, SessionId, RiskTime, tostring(RiskLevels), tostring(RiskStates)
+| order by MailRequests desc, FileRequests desc, Changes desc

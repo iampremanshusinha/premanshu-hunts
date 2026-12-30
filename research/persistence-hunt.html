@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hunting persistence | Premanshu Sinha</title>
+<meta name="description" content="A KQL threat hunt for persistence in Microsoft 365 and Entra ID: MFA methods, devices, inbox rules and app credentials.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2{font-weight:800;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,68px);max-width:17ch}h2{font-size:clamp(27px,3.2vw,38px);margin:72px 0 18px}
+h3{font-size:20px;line-height:1.3;margin:40px 0 8px}
+a{color:var(--accent);text-underline-offset:4px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px) clamp(44px,6vw,76px)}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:64px;font-weight:700;margin-bottom:clamp(20px,4vw,48px)}
+header :focus-visible{outline-color:#fff}
+header p{font-size:20px;max-width:60ch;margin-top:22px;color:#e4f1f5}
+.in{max-width:1000px;margin:auto}
+main{padding:0 max(5vw,20px) 88px}
+main p,main ul,main ol{max-width:70ch}main p+p{margin-top:14px}main ul,main ol{padding-left:22px;margin-top:12px}li+li{margin-top:8px}
+.draft{background:var(--tint);border-bottom:1px solid var(--rule);padding:14px max(5vw,20px);font-weight:600}
+.box{background:var(--tint);border-radius:24px;padding:28px;margin-top:40px}.box h2{margin:0 0 12px;font-size:26px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0!important;margin-top:26px!important;max-width:none!important}
+.flow li{margin:0;border-radius:20px;padding:20px;background:var(--tint);border-top:6px solid var(--quiet);font-size:15px;line-height:1.5}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:8px}.flow .bad{border-color:var(--coral)}.flow .good{border-color:var(--aqua)}
+figure{margin-top:20px;border-radius:18px;overflow:hidden;background:#0a1c30;color:#e4f1f5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 20px;background:#15395a;font-weight:700;font-size:15px}
+.copy{font:inherit;color:#0b1f33;background:var(--aqua);border:0;border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+pre{margin:0;padding:20px;overflow-x:auto;font:14px/1.6 Consolas,Menlo,monospace}pre i{color:#8fc9c0;font-style:normal}
+.scroll{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.todo{border:2px dashed var(--coral);border-radius:20px;padding:24px;margin-top:18px}
+.src li{overflow-wrap:anywhere}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.box{padding:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+
+<body>
+<header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
+<h1>The way back in: hunting persistence</h1>
+<p>Attackers expect to be locked out, so they leave another way in. This hunt looks for the small changes made soon after a suspicious sign-in.</p></div></header>
+<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<main><div class="in">
+<section class="box"><h2>In short</h2><ul><li>The usual footholds are a new MFA method, a registered device, an inbox rule, an approved app or a new app secret.</li><li>Each one is normal by itself. Two or more soon after a risky sign-in deserve a closer look.</li><li>Disable the account first, then find every foothold. Clean-up fails when one is missed.</li></ul></section>
+<h2>How the attack works</h2>
+<p>Once inside, an attacker tries to turn temporary access into lasting access. In campaigns Microsoft described in 2026, attackers added their own MFA method early in the intrusion <a href="#s1">[1]</a>. In another, some registered a new device within 10 minutes, and others waited hours before adding inbox rules <a href="#s2">[2]</a>.</p>
+<p>Apps are the quieter option. Microsoft says Storm-0940 kept access to Microsoft 365 by adding credentials to existing OAuth apps <a href="#s3">[3]</a>. A user’s password reset does not remove a secret from an app.</p>
+<ol class="flow"><li class="bad"><b>Attacker gets in</b>The sign-in succeeds, perhaps with a risk warning.</li><li class="bad"><b>Foothold is added</b>A new factor, device, rule or app secret.</li><li class="bad"><b>Door seems closed</b>The password is reset, but the foothold stays.</li><li class="good"><b>Hunt finds it</b>The change sits close to the risky sign-in.</li></ol>
+<h2>Hypothesis</h2>
+<p>If an attacker planned to return, the logs will show a new access method on the same account soon after a risky sign-in, or a new app credential that is quickly put to use.</p>
+<p>Microsoft publishes a rule linking suspicious sign-ins to MFA changes <a href="#s4">[4]</a>. I widened the idea to devices, app approvals and inbox rules, so an analyst sees these changes together in one row.</p>
+<h2>The hunt</h2>
+<h3>1. Collect the footholds</h3>
+<p>This query starts with sign-ins rated medium or high risk. It then gathers four kinds of change on that account in the next 24 hours: MFA methods, devices, app approvals and inbox rules. Changes made from the risky address rank first, followed by accounts with several kinds of change.</p>
+<figure><figcaption>Footholds after a risky sign-in<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 1: MFA methods, devices, app approvals and inbox rules added</i>
+<i>// within 24 hours of a risky sign-in.</i>
+let lookback = 7d;
+let window = 24h;
+let riskySignins = SigninLogs
+    | where TimeGenerated &gt; ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | summarize RiskTime = min(TimeGenerated), RiskIPs = make_set(IPAddress, 20)
+        by Account = tolower(UserPrincipalName), SessionId;
+let directoryChanges = AuditLogs
+    | where TimeGenerated &gt; ago(lookback) and Result =~ "success"
+    | where OperationName in~ (
+        "User registered security info", "User registered all required security info",
+        "Register device", "Add registered owner to device", "Consent to application")
+    | project ChangeTime = TimeGenerated, Change = OperationName,
+        Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+        ChangeIP = tostring(InitiatedBy.user.ipAddress);
+let mailboxChanges = OfficeActivity
+    | where TimeGenerated &gt; ago(lookback)
+    | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+    | project ChangeTime = TimeGenerated, Change = Operation, Account = tolower(UserId),
+        ChangeIP = coalesce(extract(@"(\d+\.\d+\.\d+\.\d+)", 1, ClientIP), ClientIP);
+union directoryChanges, mailboxChanges
+| join kind=inner riskySignins on Account
+| where ChangeTime between (RiskTime .. (RiskTime + window))
+<i>// One action can log several events, so count kinds of change, not event names.</i>
+| extend Kind = case(
+    Change has "security info", "MFA method",
+    Change has "device", "Device",
+    Change has "consent", "App approval",
+    "Inbox rule")
+| extend SameIP = set_has_element(RiskIPs, ChangeIP)
+| summarize
+    FirstChange = min(ChangeTime),
+    KindsOfChange = dcount(Kind),
+    Kinds = make_set(Kind, 4),
+    Changes = make_set(Change, 10),
+    FromRiskyIP = countif(SameIP)
+    by Account, SessionId, RiskTime
+| extend MinutesToFirstChange = datetime_diff("minute", FirstChange, RiskTime)
+| order by FromRiskyIP desc, KindsOfChange desc, MinutesToFirstChange asc</code></pre></figure>
+<h3>2. Follow a new app key</h3>
+<p>Adding a secret to an app is routine for developers. This query finds each new key by its ID, then shows where that exact key was used. A key used within minutes, from an address unlike the person who added it, deserves a call to the app’s owner.</p>
+<figure><figcaption>New app key, then first use<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 2: a new secret or certificate is added to an app, and then used.</i>
+<i>// The key ID links the change to the sign-in, so this follows the exact key.</i>
+let lookback = 14d;
+let newKeys = AuditLogs
+    | where TimeGenerated &gt; ago(lookback) and Result =~ "success"
+    | where OperationName has_any ("Add service principal credentials", "Certificates and secrets management")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("Application", "ServicePrincipal")
+        | extend AppName = tostring(Target.displayName), Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "KeyDescription"
+        | extend KeysAfter = extract_all(@"KeyIdentifier=([0-9a-fA-F-]+)", tostring(Property.newValue)),
+                 KeysBefore = extract_all(@"KeyIdentifier=([0-9a-fA-F-]+)", tostring(Property.oldValue)))
+    | extend Added = set_difference(coalesce(KeysAfter, dynamic([])), coalesce(KeysBefore, dynamic([])))
+    | mv-expand KeyId = Added to typeof(string)
+    | where isnotempty(KeyId)
+    | summarize AddedAt = min(TimeGenerated),
+        AddedBy = take_any(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))),
+        AddedFrom = take_any(tostring(InitiatedBy.user.ipAddress))
+        by KeyId = tolower(KeyId), AppName;
+AADServicePrincipalSignInLogs
+| where TimeGenerated &gt; ago(lookback) and ResultType in ("0", "Success")
+| extend KeyId = tolower(ServicePrincipalCredentialKeyId)
+| where isnotempty(KeyId)
+| join kind=inner newKeys on KeyId
+| where TimeGenerated &gt;= AddedAt
+| summarize
+    FirstUsed = min(TimeGenerated),
+    Signins = count(),
+    IPs = make_set(IPAddress, 20),
+    Resources = make_set(ResourceDisplayName, 20)
+    by AppName, ServicePrincipalId, KeyId, AddedAt, AddedBy, AddedFrom
+| extend MinutesToUse = datetime_diff("minute", FirstUsed, AddedAt)
+| order by MinutesToUse asc</code></pre></figure>
+<h3>3. Catch the device registered in a hurry</h3>
+<p>The first query only works when Entra ID rates the sign-in as risky. This one needs no risk score. It looks for a device registered within an hour of a device code sign-in.</p>
+<figure><figcaption>Device code sign-in, then new device<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 3: a device registered within an hour of a device code sign-in.</i>
+<i>// Microsoft reported attackers doing this within 10 minutes in 2026.</i>
+let lookback = 7d;
+let window = 1h;
+let deviceCode = SigninLogs
+    | where TimeGenerated &gt; ago(lookback) and ResultType == "0"
+    | where AuthenticationProtocol =~ "deviceCode"
+    | project SigninTime = TimeGenerated, Account = tolower(UserPrincipalName),
+        SigninIP = IPAddress, SigninApp = AppDisplayName, SessionId;
+AuditLogs
+| where TimeGenerated &gt; ago(lookback) and Result =~ "success"
+| where OperationName in~ ("Register device", "Add registered owner to device")
+| project RegisteredAt = TimeGenerated, OperationName,
+    Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+    Targets = tostring(TargetResources)
+| join kind=inner deviceCode on Account
+| where RegisteredAt between (SigninTime .. (SigninTime + window))
+| summarize arg_max(SigninTime, *) by Account, RegisteredAt, OperationName
+| project Account, SigninTime, SigninIP, SigninApp, RegisteredAt,
+    MinutesToRegister = datetime_diff("minute", RegisteredAt, SigninTime), OperationName, Targets, SessionId
+| order by MinutesToRegister asc</code></pre></figure>
+<h2>Telling real leads from noise</h2>
+<div class="scroll"><table><thead><tr><th>Likely harmless</th><th>Why it appears</th><th>How to check</th></tr></thead><tbody><tr><td>New phone</td><td>The user moves their authenticator app</td><td>The user confirms, and the old method is removed</td></tr><tr><td>New laptop</td><td>Setup registers a device and MFA together</td><td>IT issued the device that day</td></tr><tr><td>Developer rotating a secret</td><td>Keys are replaced on a schedule</td><td>Same app, regular dates, known pipeline address</td></tr><tr><td>Meeting room or shared screen</td><td>These devices often sign in with a code</td><td>Known device account and location</td></tr></tbody></table></div>
+<p style="margin-top:18px">Escalate faster when the change comes from the risky address, an inbox rule deletes or hides mail, or the same new address appears on several accounts.</p>
+<h2>Test results</h2>
+<div class="todo"><p><b>Not tested yet.</b> This section will show what each query returned in a private test tenant, the false positives found, and what changed as a result.</p></div>
+<h3>Logic test</h3>
+<p>The main query can be checked without any tenant. The test uses three made-up accounts and should return one row, for <code>a@example.com</code> with two kinds of change.</p>
+<details><summary>Show the test query</summary><figure><figcaption>Synthetic test<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Logic test for 01-footholds-after-risky-signin, using made-up rows. Needs no real data.</i>
+<i>// Expected: one row: a@example.com, KindsOfChange 2, FromRiskyIP 3,</i>
+<i>// Kinds "MFA method" and "Inbox rule". One MFA setup logs two events but counts once.</i>
+<i>// MinutesToFirstChange about 10.</i>
+<i>// Ignored: b had no risky sign-in, c made the change three days later.</i>
+let SigninLogs = datatable(MinutesAgo:int, ResultType:string, RiskLevelDuringSignIn:string, UserPrincipalName:string, SessionId:string, IPAddress:string)
+[
+    300, "0", "high", "a@example.com", "s-a", "203.0.113.50",
+    300, "0", "none", "b@example.com", "s-b", "192.0.2.20",
+    5760, "0", "medium", "c@example.com", "s-c", "203.0.113.60"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    290, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"203.0.113.50"}}), dynamic([{"type":"User","userPrincipalName":"a@example.com"}]),
+    289, "User registered all required security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"203.0.113.50"}}), dynamic([{"type":"User","userPrincipalName":"a@example.com"}]),
+    280, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-b","userPrincipalName":"b@example.com","ipAddress":"192.0.2.20"}}), dynamic([{"type":"User","userPrincipalName":"b@example.com"}]),
+    1440, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-c","userPrincipalName":"c@example.com","ipAddress":"192.0.2.30"}}), dynamic([{"type":"User","userPrincipalName":"c@example.com"}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let OfficeActivity = datatable(MinutesAgo:int, Operation:string, UserId:string, ClientIP:string)
+[
+    270, "New-InboxRule", "a@example.com", "203.0.113.50:44321"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+<i>// Hunt 1: MFA methods, devices, app approvals and inbox rules added</i>
+<i>// within 24 hours of a risky sign-in.</i>
+let lookback = 7d;
+let window = 24h;
+let riskySignins = SigninLogs
+    | where TimeGenerated &gt; ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | summarize RiskTime = min(TimeGenerated), RiskIPs = make_set(IPAddress, 20)
+        by Account = tolower(UserPrincipalName), SessionId;
+let directoryChanges = AuditLogs
+    | where TimeGenerated &gt; ago(lookback) and Result =~ "success"
+    | where OperationName in~ (
+        "User registered security info", "User registered all required security info",
+        "Register device", "Add registered owner to device", "Consent to application")
+    | project ChangeTime = TimeGenerated, Change = OperationName,
+        Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+        ChangeIP = tostring(InitiatedBy.user.ipAddress);
+let mailboxChanges = OfficeActivity
+    | where TimeGenerated &gt; ago(lookback)
+    | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+    | project ChangeTime = TimeGenerated, Change = Operation, Account = tolower(UserId),
+        ChangeIP = coalesce(extract(@"(\d+\.\d+\.\d+\.\d+)", 1, ClientIP), ClientIP);
+union directoryChanges, mailboxChanges
+| join kind=inner riskySignins on Account
+| where ChangeTime between (RiskTime .. (RiskTime + window))
+<i>// One action can log several events, so count kinds of change, not event names.</i>
+| extend Kind = case(
+    Change has "security info", "MFA method",
+    Change has "device", "Device",
+    Change has "consent", "App approval",
+    "Inbox rule")
+| extend SameIP = set_has_element(RiskIPs, ChangeIP)
+| summarize
+    FirstChange = min(ChangeTime),
+    KindsOfChange = dcount(Kind),
+    Kinds = make_set(Kind, 4),
+    Changes = make_set(Change, 10),
+    FromRiskyIP = countif(SameIP)
+    by Account, SessionId, RiskTime
+| extend MinutesToFirstChange = datetime_diff("minute", FirstChange, RiskTime)
+| order by FromRiskyIP desc, KindsOfChange desc, MinutesToFirstChange asc</code></pre></figure></details>
+<h2>If a lead is confirmed</h2>
+<ol><li>Disable the account for a short time and revoke its sessions, which Microsoft recommends for immediate containment <a href="#s2">[2]</a>. Its guidance also covers disabling the user’s devices <a href="#s5">[5]</a>.</li><li>List every foothold: MFA methods, devices, inbox rules, approved apps, app secrets and new accounts.</li><li>Remove them all and reset the password before the account is enabled again.</li><li>For app secrets, delete the unknown key and check what the app did with it.</li><li>Watch the account for the next few weeks. A return attempt shows that something was missed.</li></ol>
+<p style="margin-top:16px">To prevent a repeat, require a trusted device or location to register MFA methods, limit who can register devices, and alert on new secrets for apps with powerful permissions.</p>
+<h2>ATT&amp;CK mapping</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>An MFA method is added</td><td>Multi-Factor Authentication</td><td><a href="https://attack.mitre.org/techniques/T1556/006/">T1556.006</a></td></tr><tr><td>A device is registered</td><td>Device Registration</td><td><a href="https://attack.mitre.org/techniques/T1098/005/">T1098.005</a></td></tr><tr><td>An app receives a new secret</td><td>Additional Cloud Credentials</td><td><a href="https://attack.mitre.org/techniques/T1098/001/">T1098.001</a></td></tr><tr><td>An inbox rule hides mail</td><td>Email Hiding Rules</td><td><a href="https://attack.mitre.org/techniques/T1564/008/">T1564.008</a></td></tr></tbody></table></div>
+<h2>Limits</h2>
+<ul><li>The first query depends on Entra ID Protection rating the sign-in as risky. A quiet attacker may never be flagged.</li><li>Footholds added after 24 hours are missed. Widening the window adds noise.</li><li>Some registration events may name a service instead of the user, so an account could be missing from the results.</li><li>I still need to confirm with real logs how successful app sign-ins are recorded, because Microsoft’s table reference and common practice differ. The second query accepts both forms.</li><li>Mailbox changes may be logged with a different address format, which affects the address match.</li><li>A match is a lead for investigation, not proof of compromise.</li></ul>
+<h2>Sources</h2>
+<ol class="src">
+<li id="s1">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/09/09/passkey-themed-social-engineering-leads-identity-cloud-compromise/">Passkey-themed social engineering leads to identity and cloud compromise</a>, September 2026</li>
+<li id="s2">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/">Inside an AI-enabled device code phishing campaign</a>, April 2026</li>
+<li id="s3">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/">AI-driven, large-scale nation-state campaign using ARTEX enables supply chain compromise</a>, October 2026</li>
+<li id="s4">Azure Sentinel repository, <a href="https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/SuspiciousSignInFollowedByMFAModification.yaml">Suspicious Sign In Followed by MFA Modification</a></li>
+<li id="s5">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access">Revoke user access in Microsoft Entra ID</a></li>
+<li id="s6">Azure Sentinel repository, <a href="https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/NewAppOrServicePrincipalCredential.yaml">New access credential added to Application or Service Principal</a>, which shows how key IDs are logged</li>
+<li id="s7">Microsoft Learn, table references for <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs">SigninLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs">AuditLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/officeactivity">OfficeActivity</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadserviceprincipalsigninlogs">AADServicePrincipalSignInLogs</a></li></ol>
+<p style="margin-top:56px"><strong>Read next:</strong> <a href="storm-0501-profile.html">Storm-0501: ransomware without the malware</a></p>
+</div></main>
+<script>
+{
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const code = b.closest('figure').querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

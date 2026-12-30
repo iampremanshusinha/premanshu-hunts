@@ -1,0 +1,56 @@
+// Logic test for 01-token-used-elsewhere, using made-up rows. Needs no real data.
+// Expected: one row: a@example.com, issued to 192.0.2.10, used from 203.0.113.50,
+// MinutesToUse about 20, Requests 2, MailRequests 2, FileRequests 0.
+// Ignored: b used the token where it was issued, c moved within one network.
+let SigninLogs = datatable(MinutesAgo:int, ResultType:string, UniqueTokenIdentifier:string, UserPrincipalName:string, SessionId:string, AppDisplayName:string, IPAddress:string)
+[
+    120, "0", "token-a", "a@example.com", "s-a", "Example app", "192.0.2.10",
+    120, "0", "token-b", "b@example.com", "s-b", "Example app", "192.0.2.20"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let AADNonInteractiveUserSignInLogs = datatable(MinutesAgo:int, ResultType:string, UniqueTokenIdentifier:string, UserPrincipalName:string, SessionId:string, AppDisplayName:string, IPAddress:string)
+[
+    120, "0", "token-c", "c@example.com", "s-c", "Example app", "192.0.2.30"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let MicrosoftGraphActivityLogs = datatable(MinutesAgo:int, UserId:string, SignInActivityId:string, IPAddress:string, RequestUri:string, UserAgent:string)
+[
+    100, "id-a", "token-a", "203.0.113.50", "https://graph.microsoft.com/v1.0/me/messages", "example-script",
+    99, "id-a", "token-a", "203.0.113.50", "https://graph.microsoft.com/v1.0/me/messages?$top=50", "example-script",
+    110, "id-b", "token-b", "192.0.2.20", "https://graph.microsoft.com/v1.0/me/messages", "example-browser",
+    105, "id-c", "token-c", "192.0.2.77", "https://graph.microsoft.com/v1.0/me/drive/root", "example-browser"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+// Hunt 1: an access token issued to one network and used from another.
+// Every Entra token has a unique ID. Sign-in logs record who received it,
+// and Microsoft Graph activity logs record who used it.
+let lookback = 1d;
+let issued = union
+    (SigninLogs
+    | where TimeGenerated > ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated > ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress)
+    | where isnotempty(UniqueTokenIdentifier)
+    | summarize arg_min(IssuedAt, *) by UniqueTokenIdentifier;
+MicrosoftGraphActivityLogs
+| where TimeGenerated > ago(lookback)
+| where isnotempty(UserId) and isnotempty(SignInActivityId)
+| summarize
+    FirstUse = min(TimeGenerated),
+    Requests = count(),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    Agents = make_set(UserAgent, 5)
+    by SignInActivityId, UsedIP = IPAddress
+| join kind=inner issued on $left.SignInActivityId == $right.UniqueTokenIdentifier
+// Compare networks, not exact addresses. Mixed IPv4 and IPv6 pairs are skipped.
+| where (UsedIP contains ":") == (IssuedIP contains ":")
+| extend SameNetwork = iff(IssuedIP contains ":",
+    ipv6_is_match(UsedIP, IssuedIP, 64), ipv4_is_match(UsedIP, IssuedIP, 24))
+| where SameNetwork == false
+| extend MinutesToUse = datetime_diff("minute", FirstUse, IssuedAt)
+| project UserPrincipalName, AppDisplayName, IssuedAt, IssuedIP, FirstUse, UsedIP, MinutesToUse,
+    Requests, MailRequests, FileRequests, Agents, SessionId
+| order by MailRequests desc, FileRequests desc, Requests desc

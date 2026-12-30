@@ -1,0 +1,35 @@
+// Hunt 2: an app gains a permission that lets it hand out more power,
+// and the directory changes it made in the next 24 hours.
+let lookback = 7d;
+let window = 24h;
+let escalators = dynamic([
+    "RoleManagement.ReadWrite.Directory", "AppRoleAssignment.ReadWrite.All", "Application.ReadWrite.All"]);
+let grants = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | where OperationName =~ "Add app role assignment to service principal" and Result =~ "success"
+    | mv-expand Target = TargetResources
+    | mv-apply Property = Target.modifiedProperties on (
+        summarize Properties = make_bag(bag_pack(
+            tostring(Property.displayName),
+            trim(@'["\s]+', tostring(Property.newValue)))))
+    | extend Permission = tostring(Properties["AppRole.Value"]),
+             AppName = tostring(Properties["ServicePrincipal.DisplayName"]),
+             AppPrincipalId = tostring(Properties["ServicePrincipal.ObjectID"])
+    | where Permission in (escalators)
+    | project GrantTime = TimeGenerated, AppName, AppPrincipalId, Permission,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName));
+let appChanges = AuditLogs
+    | where TimeGenerated > ago(lookback)
+    | extend AppPrincipalId = tostring(InitiatedBy.app.servicePrincipalId)
+    | where isnotempty(AppPrincipalId)
+    | project ChangeTime = TimeGenerated, AppPrincipalId, Change = OperationName;
+grants
+| join kind=leftouter appChanges on AppPrincipalId
+| extend InWindow = isnotnull(ChangeTime) and ChangeTime > GrantTime and ChangeTime <= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    RolesAssigned = countif(InWindow and Change has "member to role"),
+    CredentialsAdded = countif(InWindow and Change has_any ("credentials", "secrets management")),
+    Changes = make_set_if(Change, InWindow, 20)
+    by GrantTime, AppName, AppPrincipalId, Permission, GrantedBy
+| order by RolesAssigned desc, CredentialsAdded desc, GrantTime desc

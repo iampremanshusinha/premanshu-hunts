@@ -1,0 +1,21 @@
+// Hunt 3: a device registered within an hour of a device code sign-in.
+// Microsoft reported attackers doing this within 10 minutes in 2026.
+let lookback = 7d;
+let window = 1h;
+let deviceCode = SigninLogs
+    | where TimeGenerated > ago(lookback) and ResultType == "0"
+    | where AuthenticationProtocol =~ "deviceCode"
+    | project SigninTime = TimeGenerated, Account = tolower(UserPrincipalName),
+        SigninIP = IPAddress, SigninApp = AppDisplayName, SessionId;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in~ ("Register device", "Add registered owner to device")
+| project RegisteredAt = TimeGenerated, OperationName,
+    Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+    Targets = tostring(TargetResources)
+| join kind=inner deviceCode on Account
+| where RegisteredAt between (SigninTime .. (SigninTime + window))
+| summarize arg_max(SigninTime, *) by Account, RegisteredAt, OperationName
+| project Account, SigninTime, SigninIP, SigninApp, RegisteredAt,
+    MinutesToRegister = datetime_diff("minute", RegisteredAt, SigninTime), OperationName, Targets, SessionId
+| order by MinutesToRegister asc

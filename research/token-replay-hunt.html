@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hunting token replay | Premanshu Sinha</title>
+<meta name="description" content="A KQL threat hunt for stolen access tokens and sessions, using Entra ID sign-in logs and Microsoft Graph activity logs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2{font-weight:800;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,68px);max-width:17ch}h2{font-size:clamp(27px,3.2vw,38px);margin:72px 0 18px}
+h3{font-size:20px;line-height:1.3;margin:40px 0 8px}
+a{color:var(--accent);text-underline-offset:4px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px) clamp(44px,6vw,76px)}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:64px;font-weight:700;margin-bottom:clamp(20px,4vw,48px)}
+header :focus-visible{outline-color:#fff}
+header p{font-size:20px;max-width:60ch;margin-top:22px;color:#e4f1f5}
+.in{max-width:1000px;margin:auto}
+main{padding:0 max(5vw,20px) 88px}
+main p,main ul,main ol{max-width:70ch}main p+p{margin-top:14px}main ul,main ol{padding-left:22px;margin-top:12px}li+li{margin-top:8px}
+.draft{background:var(--tint);border-bottom:1px solid var(--rule);padding:14px max(5vw,20px);font-weight:600}
+.box{background:var(--tint);border-radius:24px;padding:28px;margin-top:40px}.box h2{margin:0 0 12px;font-size:26px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0!important;margin-top:26px!important;max-width:none!important}
+.flow li{margin:0;border-radius:20px;padding:20px;background:var(--tint);border-top:6px solid var(--quiet);font-size:15px;line-height:1.5}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:8px}.flow .bad{border-color:var(--coral)}.flow .good{border-color:var(--aqua)}
+figure{margin-top:20px;border-radius:18px;overflow:hidden;background:#0a1c30;color:#e4f1f5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 20px;background:#15395a;font-weight:700;font-size:15px}
+.copy{font:inherit;color:#0b1f33;background:var(--aqua);border:0;border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+pre{margin:0;padding:20px;overflow-x:auto;font:14px/1.6 Consolas,Menlo,monospace}pre i{color:#8fc9c0;font-style:normal}
+.scroll{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.todo{border:2px dashed var(--coral);border-radius:20px;padding:24px;margin-top:18px}
+.src li{overflow-wrap:anywhere}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.box{padding:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+
+<body>
+<header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
+<h1>Issued here, used there: hunting token replay</h1>
+<p>A stolen token works without a password or an MFA prompt. This hunt compares who received each token with who used it.</p></div></header>
+<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<main><div class="in">
+<section class="box"><h2>In short</h2><ul><li>Every Entra ID token carries a unique ID. Sign-in logs record where it was issued, and Microsoft Graph logs record where it was used.</li><li>One token issued to one network and used from another is a strong lead. Cloud services acting for the user are the main source of noise.</li><li>After a confirmed theft, revoke sessions and disable the account for a while. An access token already issued can keep working for up to an hour.</li></ul></section>
+<h2>How the attack works</h2>
+<p>After sign-in, Entra ID gives an app an access token, which opens a service, and often a refresh token, which gets new access tokens. An attacker who copies either one can act as the user, because MFA has already been satisfied <a href="#s1">[1]</a>.</p>
+<p>Tokens are stolen in several ways: phishing proxies, malware, and device code phishing, where the user approves a sign-in the attacker started. Microsoft described replay after device code phishing in 2026 <a href="#s2">[2]</a>. <a href="aitm-phishing-hunt.html">My AitM hunt</a> covers the phishing proxy. This one starts with the token itself.</p>
+<ol class="flow"><li><b>User signs in</b>Entra ID issues a token and logs its unique ID.</li><li class="bad"><b>Token is stolen</b>A proxy, malware or a device code hands it to the attacker.</li><li class="bad"><b>Token is replayed</b>The attacker calls a service from their own system.</li><li class="good"><b>Hunt finds it</b>The same token ID appears on two networks.</li></ol>
+<h2>Hypothesis</h2>
+<p>If an access token was stolen and replayed, its unique ID will appear in the sign-in logs with one network and in the Microsoft Graph activity logs with another.</p>
+<p>Microsoft documents both the token ID and the session ID as ways to trace activity across logs <a href="#s3">[3]</a>. The token ID is more precise, because one session can produce many tokens.</p>
+<h2>The hunt</h2>
+<h3>1. Find tokens used away from home</h3>
+<p>This query joins the two logs on the token ID, which is a join Microsoft documents <a href="#s4">[4]</a>. It then keeps tokens whose network changed. Addresses count as the same network when they share an IPv4 /24 or an IPv6 /64, so small moves are ignored.</p>
+<figure><figcaption>Token issued here, used there<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 1: an access token issued to one network and used from another.</i>
+<i>// Every Entra token has a unique ID. Sign-in logs record who received it,</i>
+<i>// and Microsoft Graph activity logs record who used it.</i>
+let lookback = 1d;
+let issued = union
+    (SigninLogs
+    | where TimeGenerated &gt; ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated &gt; ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress)
+    | where isnotempty(UniqueTokenIdentifier)
+    | summarize arg_min(IssuedAt, *) by UniqueTokenIdentifier;
+MicrosoftGraphActivityLogs
+| where TimeGenerated &gt; ago(lookback)
+| where isnotempty(UserId) and isnotempty(SignInActivityId)
+| summarize
+    FirstUse = min(TimeGenerated),
+    Requests = count(),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    Agents = make_set(UserAgent, 5)
+    by SignInActivityId, UsedIP = IPAddress
+| join kind=inner issued on $left.SignInActivityId == $right.UniqueTokenIdentifier
+<i>// Compare networks, not exact addresses. Mixed IPv4 and IPv6 pairs are skipped.</i>
+| where (UsedIP contains ":") == (IssuedIP contains ":")
+| extend SameNetwork = iff(IssuedIP contains ":",
+    ipv6_is_match(UsedIP, IssuedIP, 64), ipv4_is_match(UsedIP, IssuedIP, 24))
+| where SameNetwork == false
+| extend MinutesToUse = datetime_diff("minute", FirstUse, IssuedAt)
+| project UserPrincipalName, AppDisplayName, IssuedAt, IssuedIP, FirstUse, UsedIP, MinutesToUse,
+    Requests, MailRequests, FileRequests, Agents, SessionId
+| order by MailRequests desc, FileRequests desc, Requests desc</code></pre></figure>
+<h3>2. Find sessions that change system</h3>
+<p>A stolen refresh token can produce new access tokens on the attacker’s own machine. Hunt 1 then sees nothing, because the new token is issued and used in the same place. This query looks for one session that starts on one operating system and continues on another.</p>
+<figure><figcaption>Session moves to another operating system<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 2: one session that moves to a different operating system.</i>
+<i>// A session belongs to one browser or app, so it should not start on</i>
+<i>// Windows and continue on Linux.</i>
+let lookback = 7d;
+let window = 24h;
+let interactive = SigninLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, AppDisplayName,
+        OS = tolower(extract(@"^([A-Za-z]+)", 1, tostring(DeviceDetail.operatingSystem)));
+let nonInteractive = AADNonInteractiveUserSignInLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, AppDisplayName,
+        OS = tolower(extract(@"^([A-Za-z]+)", 1, tostring(parse_json(DeviceDetail).operatingSystem)));
+let started = interactive
+    | where isnotempty(OS)
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstIP = IPAddress, FirstOS = OS;
+union interactive, nonInteractive
+| where isnotempty(OS)
+| join kind=inner started on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + window))
+| where OS != FirstOS
+| summarize
+    FirstChange = min(TimeGenerated),
+    Events = count(),
+    NewSystems = make_set(OS, 5),
+    NewIPs = make_set(IPAddress, 20),
+    Apps = make_set(AppDisplayName, 20)
+    by UserPrincipalName, SessionId, FirstTime, FirstOS, FirstIP
+| order by FirstChange desc</code></pre></figure>
+<h3>3. Follow the tokens Entra already doubts</h3>
+<p>Entra ID Protection has an “anomalous token” detection. Microsoft says it is noisier than most, with false positives at low and medium risk <a href="#s5">[5]</a>. This query adds what the session did next, which helps decide which alerts matter.</p>
+<figure><figcaption>Activity after an anomalous token<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 3: what a session did after Entra flagged its token as anomalous.</i>
+<i>// Needs Entra ID Protection risk events as well as Graph activity logs.</i>
+let lookback = 7d;
+let flagged = AADUserRiskEvents
+    | where TimeGenerated &gt; ago(lookback)
+    | where RiskEventType == "anomalousToken" and isnotempty(RequestId)
+    | summarize arg_max(TimeGenerated, *) by RequestId
+    | project RequestId, RiskLevel, RiskState, RiskTime = ActivityDateTime;
+let flaggedSessions = union
+    (SigninLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | project RequestId = Id, SessionId, UserPrincipalName),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | project RequestId = Id, SessionId, UserPrincipalName)
+    | where isnotempty(SessionId)
+    | join kind=inner flagged on RequestId
+    | summarize RiskTime = min(RiskTime), RiskLevels = make_set(RiskLevel, 5), RiskStates = make_set(RiskState, 5)
+        by SessionId, UserPrincipalName;
+MicrosoftGraphActivityLogs
+| where TimeGenerated &gt; ago(lookback)
+| where isnotempty(SessionId)
+| join kind=inner flaggedSessions on SessionId
+| where TimeGenerated &gt;= RiskTime
+| summarize
+    FirstRequest = min(TimeGenerated),
+    LastRequest = max(TimeGenerated),
+    Requests = count(),
+    Changes = countif(RequestMethod in ("POST", "PATCH", "PUT", "DELETE")),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    IPs = make_set(IPAddress, 20)
+    by UserPrincipalName, SessionId, RiskTime, tostring(RiskLevels), tostring(RiskStates)
+| order by MailRequests desc, FileRequests desc, Changes desc</code></pre></figure>
+<h2>Telling real leads from noise</h2>
+<div class="scroll"><table><thead><tr><th>Likely harmless</th><th>Why it appears</th><th>How to check</th></tr></thead><tbody><tr><td>Cloud services acting for the user</td><td>Teams, Office or a connected app can call Graph from its own servers</td><td>The address belongs to Microsoft or a known vendor</td></tr><tr><td>VPN or proxy with several exits</td><td>The sign-in and the Graph call leave by different routes</td><td>Many users show the same pair of networks</td></tr><tr><td>Phone changing networks</td><td>Wi-Fi to mobile data between issue and use</td><td>Familiar mobile network, normal request volume</td></tr><tr><td>Browser reporting a different system</td><td>“Desktop site” mode can change the reported system</td><td>Same address and device, no unusual activity</td></tr></tbody></table></div>
+<p style="margin-top:18px">Escalate faster when the user agent looks like a script, the requests go straight to mail or files, or the same new address appears for several users.</p>
+<h2>Test results</h2>
+<div class="todo"><p><b>Not tested yet.</b> This section will show what each query returned in a private test tenant, the false positives found, and what changed as a result.</p></div>
+<h3>Logic test</h3>
+<p>The main query can be checked without any tenant. The test uses three made-up tokens and should return one row, for <code>a@example.com</code>.</p>
+<details><summary>Show the test query</summary><figure><figcaption>Synthetic test<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Logic test for 01-token-used-elsewhere, using made-up rows. Needs no real data.</i>
+<i>// Expected: one row: a@example.com, issued to 192.0.2.10, used from 203.0.113.50,</i>
+<i>// MinutesToUse about 20, Requests 2, MailRequests 2, FileRequests 0.</i>
+<i>// Ignored: b used the token where it was issued, c moved within one network.</i>
+let SigninLogs = datatable(MinutesAgo:int, ResultType:string, UniqueTokenIdentifier:string, UserPrincipalName:string, SessionId:string, AppDisplayName:string, IPAddress:string)
+[
+    120, "0", "token-a", "a@example.com", "s-a", "Example app", "192.0.2.10",
+    120, "0", "token-b", "b@example.com", "s-b", "Example app", "192.0.2.20"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let AADNonInteractiveUserSignInLogs = datatable(MinutesAgo:int, ResultType:string, UniqueTokenIdentifier:string, UserPrincipalName:string, SessionId:string, AppDisplayName:string, IPAddress:string)
+[
+    120, "0", "token-c", "c@example.com", "s-c", "Example app", "192.0.2.30"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let MicrosoftGraphActivityLogs = datatable(MinutesAgo:int, UserId:string, SignInActivityId:string, IPAddress:string, RequestUri:string, UserAgent:string)
+[
+    100, "id-a", "token-a", "203.0.113.50", "https://graph.microsoft.com/v1.0/me/messages", "example-script",
+    99, "id-a", "token-a", "203.0.113.50", "https://graph.microsoft.com/v1.0/me/messages?$top=50", "example-script",
+    110, "id-b", "token-b", "192.0.2.20", "https://graph.microsoft.com/v1.0/me/messages", "example-browser",
+    105, "id-c", "token-c", "192.0.2.77", "https://graph.microsoft.com/v1.0/me/drive/root", "example-browser"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+<i>// Hunt 1: an access token issued to one network and used from another.</i>
+<i>// Every Entra token has a unique ID. Sign-in logs record who received it,</i>
+<i>// and Microsoft Graph activity logs record who used it.</i>
+let lookback = 1d;
+let issued = union
+    (SigninLogs
+    | where TimeGenerated &gt; ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress),
+    (AADNonInteractiveUserSignInLogs
+    | where TimeGenerated &gt; ago(lookback + 1d) and ResultType == "0"
+    | project IssuedAt = TimeGenerated, UniqueTokenIdentifier, UserPrincipalName, SessionId, AppDisplayName, IssuedIP = IPAddress)
+    | where isnotempty(UniqueTokenIdentifier)
+    | summarize arg_min(IssuedAt, *) by UniqueTokenIdentifier;
+MicrosoftGraphActivityLogs
+| where TimeGenerated &gt; ago(lookback)
+| where isnotempty(UserId) and isnotempty(SignInActivityId)
+| summarize
+    FirstUse = min(TimeGenerated),
+    Requests = count(),
+    MailRequests = countif(RequestUri contains "/messages"),
+    FileRequests = countif(RequestUri contains "/drive"),
+    Agents = make_set(UserAgent, 5)
+    by SignInActivityId, UsedIP = IPAddress
+| join kind=inner issued on $left.SignInActivityId == $right.UniqueTokenIdentifier
+<i>// Compare networks, not exact addresses. Mixed IPv4 and IPv6 pairs are skipped.</i>
+| where (UsedIP contains ":") == (IssuedIP contains ":")
+| extend SameNetwork = iff(IssuedIP contains ":",
+    ipv6_is_match(UsedIP, IssuedIP, 64), ipv4_is_match(UsedIP, IssuedIP, 24))
+| where SameNetwork == false
+| extend MinutesToUse = datetime_diff("minute", FirstUse, IssuedAt)
+| project UserPrincipalName, AppDisplayName, IssuedAt, IssuedIP, FirstUse, UsedIP, MinutesToUse,
+    Requests, MailRequests, FileRequests, Agents, SessionId
+| order by MailRequests desc, FileRequests desc, Requests desc</code></pre></figure></details>
+<h2>If a lead is confirmed</h2>
+<ol><li>Disable the account for a short time and revoke its sessions. Microsoft recommends this because revoking alone can leave access tokens working for up to an hour <a href="#s6">[6]</a>.</li><li>Find out how the token was stolen. If malware took it, the device needs isolating too, or the next token will be stolen as well.</li><li>Remove anything the attacker added, such as MFA methods, devices and inbox rules. <a href="persistence-hunt.html">The persistence hunt</a> covers these.</li><li>List what the token touched, using the token ID and session ID in the Graph and mailbox logs <a href="#s3">[3]</a>.</li></ol>
+<p style="margin-top:16px">To prevent a repeat, block device code sign-in where nobody needs it, require managed devices for sensitive apps, and use Token Protection where it is supported. Browser support is still limited to certain apps in preview <a href="#s7">[7]</a>.</p>
+<h2>ATT&amp;CK mapping</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>A token is taken from the user or device</td><td>Steal Application Access Token</td><td><a href="https://attack.mitre.org/techniques/T1528/">T1528</a></td></tr><tr><td>The token is used against a service</td><td>Application Access Token</td><td><a href="https://attack.mitre.org/techniques/T1550/001/">T1550.001</a></td></tr><tr><td>A stolen browser session is reused</td><td>Web Session Cookie</td><td><a href="https://attack.mitre.org/techniques/T1550/004/">T1550.004</a></td></tr></tbody></table></div>
+<h2>Limits</h2>
+<ul><li>Hunt 1 sees Microsoft Graph only. A token replayed against another service needs that service’s logs.</li><li>Microsoft notes that activity from its own apps may not always have a matching sign-in entry <a href="#s4">[4]</a>.</li><li>An attacker on the same network as the user, or on infected user hardware, looks the same as the user.</li><li>Requests to Teams chat messages are counted with mail, because both addresses contain “/messages”.</li><li>A match is a lead for investigation, not proof of theft.</li></ul>
+<h2>Sources</h2>
+<ol class="src">
+<li id="s1">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft">Token theft playbook</a></li>
+<li id="s2">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/09/09/passkey-themed-social-engineering-leads-identity-cloud-compromise/">Passkey-themed social engineering leads to identity and cloud compromise</a>, September 2026</li>
+<li id="s3">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-track-linkable-identifiers">Linkable identifiers in Microsoft Entra</a></li>
+<li id="s4">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/graph/microsoft-graph-activity-logs-overview">Microsoft Graph activity logs</a>, including the documented join to sign-in logs</li>
+<li id="s5">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks">What are risk detections?</a></li>
+<li id="s6">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/">Inside an AI-enabled device code phishing campaign</a>, April 2026</li>
+<li id="s7">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection">Token Protection in Conditional Access</a></li>
+<li id="s8">Microsoft Learn, table references for <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs">SigninLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadnoninteractiveusersigninlogs">AADNonInteractiveUserSignInLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/microsoftgraphactivitylogs">MicrosoftGraphActivityLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aaduserriskevents">AADUserRiskEvents</a></li></ol>
+<p style="margin-top:56px"><strong>Read next:</strong> <a href="oauth-consent-hunt.html">The app you approved: hunting OAuth consent abuse</a></p>
+</div></main>
+<script>
+{
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const code = b.closest('figure').querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

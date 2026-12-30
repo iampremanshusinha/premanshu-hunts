@@ -1,0 +1,21 @@
+// Hunt 3: an admin role switched on through PIM soon after a risky sign-in.
+// Hunt 1 ignores PIM, so this covers a stolen account that is already eligible.
+let lookback = 7d;
+let window = 2h;
+let riskySignins = SigninLogs
+    | where TimeGenerated > ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | project SigninTime = TimeGenerated, UserId, UserPrincipalName, SigninIP = IPAddress, RiskLevelDuringSignIn, SessionId;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName =~ "Add member to role completed (PIM activation)" and Result =~ "success"
+| project ActivatedAt = TimeGenerated,
+    UserId = tostring(InitiatedBy.user.id),
+    Role = tostring(TargetResources[0].displayName),
+    Justification = ResultReason
+| join kind=inner riskySignins on UserId
+| where ActivatedAt between (SigninTime .. (SigninTime + window))
+| summarize arg_max(SigninTime, *) by UserId, Role, ActivatedAt
+| project UserPrincipalName, Role, SigninTime, RiskLevelDuringSignIn, SigninIP, ActivatedAt,
+    MinutesToActivate = datetime_diff("minute", ActivatedAt, SigninTime), Justification, SessionId
+| order by MinutesToActivate asc

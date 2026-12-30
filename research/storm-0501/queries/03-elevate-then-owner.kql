@@ -1,0 +1,46 @@
+// Detection 3: someone elevates to User Access Administrator, then assigns the Owner role.
+// Elevation is a tenant-level event, so it is read from the Entra audit logs.
+let lookback = 1d;
+let window = 24h;
+let ownerRole = "8e3af657-a8ff-443c-a75c-2fe8c4bcb635";
+let oidClaim = "http://schemas.microsoft.com/identity/claims/objectidentifier";
+let elevations = AuditLogs
+    | where TimeGenerated > ago(lookback + window)
+    | where OperationName has "elevated their access to User Access Administrator"
+    | where Result =~ "success"
+    | project ElevatedTime = TimeGenerated,
+        ActorId = tolower(tostring(InitiatedBy.user.id)),
+        Actor = tostring(InitiatedBy.user.userPrincipalName),
+        ElevatedFromIP = tostring(InitiatedBy.user.ipAddress)
+    | where isnotempty(ActorId);
+let ownerAssignments = AzureActivity
+    | where TimeGenerated > ago(lookback + window)
+    | where OperationNameValue =~ "Microsoft.Authorization/roleAssignments/write"
+    | extend
+        Body = tostring(Properties_d.requestbody),
+        Assignment = tolower(tostring(Properties_d.entity)),
+        ActorId = tolower(coalesce(tostring(Claims_d[oidClaim]), tostring(parse_json(Claims)[oidClaim])))
+    | extend
+        RoleId = tolower(extract(@"(?i)roleDefinitions/([0-9a-f-]{36})", 1, Body)),
+        AssignedTo = tolower(extract(@"(?i)principalId\W+([0-9a-f-]{36})", 1, Body))
+    // The role is on the "started" record and the outcome is on the final one, so merge them first.
+    | summarize
+        AssignedTime = min(TimeGenerated),
+        RoleId = take_anyif(RoleId, isnotempty(RoleId)),
+        AssignedTo = take_anyif(AssignedTo, isnotempty(AssignedTo)),
+        ActorId = take_anyif(ActorId, isnotempty(ActorId)),
+        Succeeded = countif(ActivityStatusValue in~ ("Success", "Succeeded"))
+        by CorrelationId, Assignment, SubscriptionId
+    | where Succeeded > 0 and RoleId == ownerRole and isnotempty(ActorId);
+elevations
+| join kind=inner ownerAssignments on ActorId
+| where AssignedTime between (ElevatedTime .. (ElevatedTime + window))
+| where AssignedTime > ago(lookback)
+| summarize
+    FirstOwnerAssignment = min(AssignedTime),
+    Subscriptions = dcount(SubscriptionId),
+    AssignedToSelf = countif(AssignedTo == ActorId),
+    AssignedTo = make_set(AssignedTo, 20)
+    by Actor, ActorId, ElevatedTime, ElevatedFromIP
+| extend MinutesToOwner = datetime_diff("minute", FirstOwnerAssignment, ElevatedTime)
+| order by Subscriptions desc, MinutesToOwner asc

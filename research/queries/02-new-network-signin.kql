@@ -1,0 +1,26 @@
+// Hunt 2: browser sign-in from a network this user has not used before,
+// with no registered device. Covers attackers who reuse the session
+// from the same proxy, which Hunt 1 cannot see.
+let recent = 7d;
+let baseline = 30d;
+let officeHome = "4765445b-32c6-49b0-83e6-1d93765276ca";
+let knownNetworks = SigninLogs
+    | where TimeGenerated between (ago(baseline + recent) .. ago(recent))
+    | where ResultType == "0"
+    | summarize by UserId, ASN = tostring(AutonomousSystemNumber);
+SigninLogs
+| where TimeGenerated > ago(recent)
+| where ResultType == "0"
+| where isempty(tostring(DeviceDetail.deviceId))
+| extend ASN = tostring(AutonomousSystemNumber)
+| where isnotempty(ASN)
+| join kind=leftanti knownNetworks on UserId, ASN
+| summarize
+    FirstSeen = min(TimeGenerated),
+    Events = count(),
+    ViaOfficeHome = countif(AppId == officeHome),
+    Apps = make_set(AppDisplayName, 20),
+    Agents = make_set(UserAgent, 10)
+    by UserPrincipalName, UserId, SessionId, IPAddress, ASN,
+       Country = tostring(LocationDetails.countryOrRegion)
+| order by ViaOfficeHome desc, FirstSeen desc

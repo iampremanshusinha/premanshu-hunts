@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hunting privilege escalation | Premanshu Sinha</title>
+<meta name="description" content="A KQL threat hunt for privilege escalation in Entra ID, covering new admins, powerful apps and risky PIM activations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2{font-weight:800;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,68px);max-width:17ch}h2{font-size:clamp(27px,3.2vw,38px);margin:72px 0 18px}
+h3{font-size:20px;line-height:1.3;margin:40px 0 8px}
+a{color:var(--accent);text-underline-offset:4px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px) clamp(44px,6vw,76px)}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:64px;font-weight:700;margin-bottom:clamp(20px,4vw,48px)}
+header :focus-visible{outline-color:#fff}
+header p{font-size:20px;max-width:60ch;margin-top:22px;color:#e4f1f5}
+.in{max-width:1000px;margin:auto}
+main{padding:0 max(5vw,20px) 88px}
+main p,main ul,main ol{max-width:70ch}main p+p{margin-top:14px}main ul,main ol{padding-left:22px;margin-top:12px}li+li{margin-top:8px}
+.draft{background:var(--tint);border-bottom:1px solid var(--rule);padding:14px max(5vw,20px);font-weight:600}
+.box{background:var(--tint);border-radius:24px;padding:28px;margin-top:40px}.box h2{margin:0 0 12px;font-size:26px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0!important;margin-top:26px!important;max-width:none!important}
+.flow li{margin:0;border-radius:20px;padding:20px;background:var(--tint);border-top:6px solid var(--quiet);font-size:15px;line-height:1.5}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:8px}.flow .bad{border-color:var(--coral)}.flow .good{border-color:var(--aqua)}
+figure{margin-top:20px;border-radius:18px;overflow:hidden;background:#0a1c30;color:#e4f1f5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 20px;background:#15395a;font-weight:700;font-size:15px}
+.copy{font:inherit;color:#0b1f33;background:var(--aqua);border:0;border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+pre{margin:0;padding:20px;overflow-x:auto;font:14px/1.6 Consolas,Menlo,monospace}pre i{color:#8fc9c0;font-style:normal}
+.scroll{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.todo{border:2px dashed var(--coral);border-radius:20px;padding:24px;margin-top:18px}
+.src li{overflow-wrap:anywhere}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.box{padding:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+
+<body>
+<header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
+<h1>New admin, first 24 hours: hunting privilege escalation</h1>
+<p>Role changes happen every day. This hunt asks what a new admin did in the first 24 hours, because that is where an attacker differs from a new colleague.</p></div></header>
+<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<main><div class="in">
+<section class="box"><h2>In short</h2><ul><li>Three routes to power are covered: a role given to an account, a permission given to an app, and a role switched on through Privileged Identity Management (PIM).</li><li>A new role is only the start. What the account changed next is the better evidence.</li><li>If confirmed, disable the account first, then trace every account and app it touched.</li></ul></section>
+<h2>How the attack works</h2>
+<p>An attacker with an ordinary account looks for a path to an administrator role. The direct way is to be given a role. The quieter way is through an app. Microsoft warns that some app permissions let an app grant more privileges to itself, to other apps or to any user <a href="#s1">[1]</a>.</p>
+<p>This can happen fast. In October 2026 Microsoft reported that Storm-0940 went from first targeting to privileged access in under three hours in several cases <a href="#s2">[2]</a>.</p>
+<ol class="flow"><li><b>Small foothold</b>An ordinary account or an existing app.</li><li class="bad"><b>More power</b>A role or a powerful permission is granted.</li><li class="bad"><b>Power is used</b>New admins, app secrets or policy changes follow.</li><li class="good"><b>Hunt finds it</b>The grant and the first actions appear together.</li></ol>
+<h2>Hypothesis</h2>
+<p>If an attacker escalated privileges, the audit log will show a powerful role or permission being granted, followed closely by sensitive changes made with it.</p>
+<p>Microsoft’s guidance is to investigate roles assigned outside PIM, because PIM adds approval and time limits <a href="#s3">[3]</a>. It also publishes a Sentinel rule for this <a href="#s4">[4]</a>. My version adds what the account did next.</p>
+<h2>The hunt</h2>
+<h3>1. Watch a new admin’s first day</h3>
+<p>This query finds powerful roles assigned outside PIM, then collects the changes that account made in the next 24 hours. Accounts that granted a role to themselves come first.</p>
+<figure><figcaption>New admin and first actions<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 1: an account becomes a powerful admin outside PIM,</i>
+<i>// and what it changed in its first 24 hours.</i>
+let lookback = 7d;
+let window = 24h;
+let powerfulRoles = dynamic([
+    "Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator",
+    "Application Administrator", "Cloud Application Administrator", "Hybrid Identity Administrator",
+    "Security Administrator", "Conditional Access Administrator", "Exchange Administrator", "User Administrator"]);
+let grants = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where LoggedByService =~ "Core Directory" and OperationName =~ "Add member to role" and Result =~ "success"
+    | where Identity !in ("MS-PIM", "MS-PIM-Fairfax")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("User", "ServicePrincipal")
+        | extend AccountId = tostring(Target.id),
+                 Account = coalesce(tostring(Target.userPrincipalName), tostring(Target.displayName)),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "Role.DisplayName"
+        | extend Role = trim(@'"', tostring(Property.newValue)))
+    | where Role in (powerfulRoles)
+    | project GrantTime = TimeGenerated, Account, AccountId, Role,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+        GrantedFrom = tostring(InitiatedBy.user.ipAddress),
+        GrantedToSelf = AccountId == tostring(InitiatedBy.user.id);
+let actions = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | extend AccountId = coalesce(tostring(InitiatedBy.user.id), tostring(InitiatedBy.app.servicePrincipalId))
+    | where isnotempty(AccountId)
+    | project ActionTime = TimeGenerated, AccountId, Action = OperationName;
+grants
+| join kind=leftouter actions on AccountId
+| extend InWindow = isnotnull(ActionTime) and ActionTime &gt; GrantTime and ActionTime &lt;= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    FirstChange = minif(ActionTime, InWindow),
+    Actions = make_set_if(Action, InWindow, 20)
+    by GrantTime, Account, AccountId, Role, GrantedBy, GrantedFrom, GrantedToSelf
+| order by GrantedToSelf desc, ChangesMade desc</code></pre></figure>
+<h3>2. Find apps that can promote others</h3>
+<p>Three Microsoft Graph permissions deserve special care: one manages roles, one manages app permissions, and one manages app credentials <a href="#s1">[1]</a>. This query finds apps that received any of them, and what they changed next. Microsoft publishes a rule for the first permission followed by an admin assignment <a href="#s5">[5]</a>. This covers all three.</p>
+<figure><figcaption>App with permission to escalate<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 2: an app gains a permission that lets it hand out more power,</i>
+<i>// and the directory changes it made in the next 24 hours.</i>
+let lookback = 7d;
+let window = 24h;
+let escalators = dynamic([
+    "RoleManagement.ReadWrite.Directory", "AppRoleAssignment.ReadWrite.All", "Application.ReadWrite.All"]);
+let grants = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where OperationName =~ "Add app role assignment to service principal" and Result =~ "success"
+    | mv-expand Target = TargetResources
+    | mv-apply Property = Target.modifiedProperties on (
+        summarize Properties = make_bag(bag_pack(
+            tostring(Property.displayName),
+            trim(@'["\s]+', tostring(Property.newValue)))))
+    | extend Permission = tostring(Properties["AppRole.Value"]),
+             AppName = tostring(Properties["ServicePrincipal.DisplayName"]),
+             AppPrincipalId = tostring(Properties["ServicePrincipal.ObjectID"])
+    | where Permission in (escalators)
+    | project GrantTime = TimeGenerated, AppName, AppPrincipalId, Permission,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName));
+let appChanges = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | extend AppPrincipalId = tostring(InitiatedBy.app.servicePrincipalId)
+    | where isnotempty(AppPrincipalId)
+    | project ChangeTime = TimeGenerated, AppPrincipalId, Change = OperationName;
+grants
+| join kind=leftouter appChanges on AppPrincipalId
+| extend InWindow = isnotnull(ChangeTime) and ChangeTime &gt; GrantTime and ChangeTime &lt;= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    RolesAssigned = countif(InWindow and Change has "member to role"),
+    CredentialsAdded = countif(InWindow and Change has_any ("credentials", "secrets management")),
+    Changes = make_set_if(Change, InWindow, 20)
+    by GrantTime, AppName, AppPrincipalId, Permission, GrantedBy
+| order by RolesAssigned desc, CredentialsAdded desc, GrantTime desc</code></pre></figure>
+<h3>3. Check roles switched on after a risky sign-in</h3>
+<p>The first query ignores PIM, so a stolen account that is already eligible for a role would slip past. This one finds roles activated within two hours of a sign-in that Entra ID rated medium or high risk.</p>
+<figure><figcaption>Risky sign-in, then PIM activation<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 3: an admin role switched on through PIM soon after a risky sign-in.</i>
+<i>// Hunt 1 ignores PIM, so this covers a stolen account that is already eligible.</i>
+let lookback = 7d;
+let window = 2h;
+let riskySignins = SigninLogs
+    | where TimeGenerated &gt; ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | project SigninTime = TimeGenerated, UserId, UserPrincipalName, SigninIP = IPAddress, RiskLevelDuringSignIn, SessionId;
+AuditLogs
+| where TimeGenerated &gt; ago(lookback)
+| where OperationName =~ "Add member to role completed (PIM activation)" and Result =~ "success"
+| project ActivatedAt = TimeGenerated,
+    UserId = tostring(InitiatedBy.user.id),
+    Role = tostring(TargetResources[0].displayName),
+    Justification = ResultReason
+| join kind=inner riskySignins on UserId
+| where ActivatedAt between (SigninTime .. (SigninTime + window))
+| summarize arg_max(SigninTime, *) by UserId, Role, ActivatedAt
+| project UserPrincipalName, Role, SigninTime, RiskLevelDuringSignIn, SigninIP, ActivatedAt,
+    MinutesToActivate = datetime_diff("minute", ActivatedAt, SigninTime), Justification, SessionId
+| order by MinutesToActivate asc</code></pre></figure>
+<h3>The Azure route</h3>
+<p>A Global Administrator can also give themselves access to every Azure subscription. <a href="storm-0501-profile.html#d3">Detection D3 in my Storm-0501 profile</a> covers that step.</p>
+<h2>Telling real leads from noise</h2>
+<div class="scroll"><table><thead><tr><th>Likely harmless</th><th>Why it appears</th><th>How to check</th></tr></thead><tbody><tr><td>New administrator</td><td>A joiner or a role change in IT</td><td>HR or change record, and the granter’s own confirmation</td></tr><tr><td>Automation account</td><td>Scripts assign roles as part of a process</td><td>Same app, same time, same type of change every run</td></tr><tr><td>Emergency access test</td><td>Break-glass accounts are tested on purpose</td><td>Planned date and a known owner</td></tr><tr><td>Admin working while travelling</td><td>The sign-in is rated risky, but it is real</td><td>Registered device, and the user confirms</td></tr></tbody></table></div>
+<p style="margin-top:18px">Escalate faster when the account granted the role to itself, the first change adds another admin or an app secret, or the granting account had a risky sign-in.</p>
+<h2>Test results</h2>
+<div class="todo"><p><b>Not tested yet.</b> This section will show what each query returned in a private test tenant, the false positives found, and what changed as a result.</p></div>
+<h3>Logic test</h3>
+<p>The main query can be checked without any tenant. The test uses made-up role changes and should return one row, for <code>temp@example.com</code> with two changes.</p>
+<details><summary>Show the test query</summary><figure><figcaption>Synthetic test<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Logic test for 01-new-admin-first-actions, using made-up rows. Needs no real data.</i>
+<i>// Expected: one row: temp@example.com, Global Administrator, granted by admin@example.com,</i>
+<i>// GrantedToSelf false, ChangesMade 2.</i>
+<i>// Ignored: a PIM assignment, a low-power role, and a change made before the grant.</i>
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    300, "Add member to role", "success", "Core Directory", "", dynamic({"user":{"id":"id-admin","userPrincipalName":"admin@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"User","id":"id-temp","userPrincipalName":"temp@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Global Administrator\""}]}]),
+    290, "Add service principal credentials", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    280, "Update conditional access policy", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    400, "Update user", "success", "Core Directory", "", dynamic({"user":{"id":"id-temp","userPrincipalName":"temp@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"Application","id":"app-1","displayName":"Example app"}]),
+    200, "Add member to role", "success", "Core Directory", "MS-PIM", dynamic({"app":{"displayName":"MS-PIM","servicePrincipalId":"id-pim"}}), dynamic([{"type":"User","id":"id-b","userPrincipalName":"b@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Global Administrator\""}]}]),
+    200, "Add member to role", "success", "Core Directory", "", dynamic({"user":{"id":"id-admin","userPrincipalName":"admin@example.com","ipAddress":"192.0.2.10"}}), dynamic([{"type":"User","id":"id-c","userPrincipalName":"c@example.com","modifiedProperties":[{"displayName":"Role.DisplayName","newValue":"\"Directory Readers\""}]}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+<i>// Hunt 1: an account becomes a powerful admin outside PIM,</i>
+<i>// and what it changed in its first 24 hours.</i>
+let lookback = 7d;
+let window = 24h;
+let powerfulRoles = dynamic([
+    "Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator",
+    "Application Administrator", "Cloud Application Administrator", "Hybrid Identity Administrator",
+    "Security Administrator", "Conditional Access Administrator", "Exchange Administrator", "User Administrator"]);
+let grants = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where LoggedByService =~ "Core Directory" and OperationName =~ "Add member to role" and Result =~ "success"
+    | where Identity !in ("MS-PIM", "MS-PIM-Fairfax")
+    | mv-apply Target = TargetResources on (
+        where tostring(Target.type) in~ ("User", "ServicePrincipal")
+        | extend AccountId = tostring(Target.id),
+                 Account = coalesce(tostring(Target.userPrincipalName), tostring(Target.displayName)),
+                 Properties = Target.modifiedProperties)
+    | mv-apply Property = Properties on (
+        where tostring(Property.displayName) =~ "Role.DisplayName"
+        | extend Role = trim(@'"', tostring(Property.newValue)))
+    | where Role in (powerfulRoles)
+    | project GrantTime = TimeGenerated, Account, AccountId, Role,
+        GrantedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),
+        GrantedFrom = tostring(InitiatedBy.user.ipAddress),
+        GrantedToSelf = AccountId == tostring(InitiatedBy.user.id);
+let actions = AuditLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | extend AccountId = coalesce(tostring(InitiatedBy.user.id), tostring(InitiatedBy.app.servicePrincipalId))
+    | where isnotempty(AccountId)
+    | project ActionTime = TimeGenerated, AccountId, Action = OperationName;
+grants
+| join kind=leftouter actions on AccountId
+| extend InWindow = isnotnull(ActionTime) and ActionTime &gt; GrantTime and ActionTime &lt;= GrantTime + window
+| summarize
+    ChangesMade = countif(InWindow),
+    FirstChange = minif(ActionTime, InWindow),
+    Actions = make_set_if(Action, InWindow, 20)
+    by GrantTime, Account, AccountId, Role, GrantedBy, GrantedFrom, GrantedToSelf
+| order by GrantedToSelf desc, ChangesMade desc</code></pre></figure></details>
+<h2>If a lead is confirmed</h2>
+<ol><li>Disable the account or app and revoke the account’s sessions <a href="#s6">[6]</a>. With an administrator role involved, speed matters most.</li><li>Remove the role or permission, then list everything changed since the grant. There may be a second way in.</li><li>Investigate the account that made the grant. It may be the one that was compromised first.</li><li>Reverse the changes, starting with new admins, app credentials and Conditional Access policies.</li></ol>
+<p style="margin-top:16px">To prevent a repeat, use PIM with approval for powerful roles, require phishing-resistant MFA for administrators, and review which apps hold the three permissions above.</p>
+<h2>ATT&amp;CK mapping</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>The attacker uses a stolen account</td><td>Cloud Accounts</td><td><a href="https://attack.mitre.org/techniques/T1078/004/">T1078.004</a></td></tr><tr><td>A role or permission is added</td><td>Additional Cloud Roles</td><td><a href="https://attack.mitre.org/techniques/T1098/003/">T1098.003</a></td></tr><tr><td>An app receives new credentials</td><td>Additional Cloud Credentials</td><td><a href="https://attack.mitre.org/techniques/T1098/001/">T1098.001</a></td></tr></tbody></table></div>
+<h2>Limits</h2>
+<ul><li>Roles given through a group are missed by the first query, because the log shows a group change and not a role change.</li><li>The role list is a selection. Custom roles with the same power need adding by name.</li><li>Risk levels need Entra ID Protection. Without it, the third query returns nothing.</li><li>Azure subscription roles are outside these queries, apart from the link to D3.</li><li>A match is a lead for investigation, not proof of compromise.</li></ul>
+<h2>Sources</h2>
+<ol class="src">
+<li id="s1">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/graph/permissions-reference">Microsoft Graph permissions reference</a>, cautions on role, app role and application permissions</li>
+<li id="s2">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/">AI-driven, large-scale nation-state campaign using ARTEX enables supply chain compromise</a>, October 2026</li>
+<li id="s3">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/architecture/security-operations-privileged-accounts">Security operations for privileged accounts</a></li>
+<li id="s4">Azure Sentinel repository, <a href="https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/PrivlegedRoleAssignedOutsidePIM.yaml">Privileged Role Assigned Outside PIM</a></li>
+<li id="s5">Azure Sentinel repository, <a href="https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/AdminPromoAfterRoleMgmtAppPermissionGrant.yaml">Admin promotion after Role Management Application Permission Grant</a></li>
+<li id="s6">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access">Revoke user access in Microsoft Entra ID</a></li>
+<li id="s7">Microsoft Learn, table references for <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs">AuditLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs">SigninLogs</a></li></ol>
+<p style="margin-top:56px"><strong>Read next:</strong> <a href="persistence-hunt.html">The way back in: hunting persistence</a></p>
+</div></main>
+<script>
+{
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const code = b.closest('figure').querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+// Pivot 2: MFA methods added or changed on the suspect accounts.
+let suspectUsers = dynamic(["user@example.com"]);
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where OperationName has "security info"
+| extend Actor = tostring(InitiatedBy.user.userPrincipalName),
+         ActorIP = tostring(InitiatedBy.user.ipAddress),
+         Target = tostring(TargetResources[0].userPrincipalName)
+| where Actor in~ (suspectUsers) or Target in~ (suspectUsers)
+| project TimeGenerated, OperationName, Result, Actor, ActorIP, Target, ResultReason
+| order by TimeGenerated asc

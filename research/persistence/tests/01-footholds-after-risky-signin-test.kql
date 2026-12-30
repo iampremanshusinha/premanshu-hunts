@@ -1,0 +1,66 @@
+// Logic test for 01-footholds-after-risky-signin, using made-up rows. Needs no real data.
+// Expected: one row: a@example.com, KindsOfChange 2, FromRiskyIP 3,
+// Kinds "MFA method" and "Inbox rule". One MFA setup logs two events but counts once.
+// MinutesToFirstChange about 10.
+// Ignored: b had no risky sign-in, c made the change three days later.
+let SigninLogs = datatable(MinutesAgo:int, ResultType:string, RiskLevelDuringSignIn:string, UserPrincipalName:string, SessionId:string, IPAddress:string)
+[
+    300, "0", "high", "a@example.com", "s-a", "203.0.113.50",
+    300, "0", "none", "b@example.com", "s-b", "192.0.2.20",
+    5760, "0", "medium", "c@example.com", "s-c", "203.0.113.60"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let AuditLogs = datatable(MinutesAgo:int, OperationName:string, Result:string, LoggedByService:string, Identity:string, InitiatedBy:dynamic, TargetResources:dynamic)
+[
+    290, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"203.0.113.50"}}), dynamic([{"type":"User","userPrincipalName":"a@example.com"}]),
+    289, "User registered all required security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-a","userPrincipalName":"a@example.com","ipAddress":"203.0.113.50"}}), dynamic([{"type":"User","userPrincipalName":"a@example.com"}]),
+    280, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-b","userPrincipalName":"b@example.com","ipAddress":"192.0.2.20"}}), dynamic([{"type":"User","userPrincipalName":"b@example.com"}]),
+    1440, "User registered security info", "success", "Core Directory", "", dynamic({"user":{"id":"id-c","userPrincipalName":"c@example.com","ipAddress":"192.0.2.30"}}), dynamic([{"type":"User","userPrincipalName":"c@example.com"}])
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+let OfficeActivity = datatable(MinutesAgo:int, Operation:string, UserId:string, ClientIP:string)
+[
+    270, "New-InboxRule", "a@example.com", "203.0.113.50:44321"
+]
+| extend TimeGenerated = ago(MinutesAgo * 1m);
+// Hunt 1: MFA methods, devices, app approvals and inbox rules added
+// within 24 hours of a risky sign-in.
+let lookback = 7d;
+let window = 24h;
+let riskySignins = SigninLogs
+    | where TimeGenerated > ago(lookback) and ResultType == "0"
+    | where RiskLevelDuringSignIn in ("medium", "high")
+    | summarize RiskTime = min(TimeGenerated), RiskIPs = make_set(IPAddress, 20)
+        by Account = tolower(UserPrincipalName), SessionId;
+let directoryChanges = AuditLogs
+    | where TimeGenerated > ago(lookback) and Result =~ "success"
+    | where OperationName in~ (
+        "User registered security info", "User registered all required security info",
+        "Register device", "Add registered owner to device", "Consent to application")
+    | project ChangeTime = TimeGenerated, Change = OperationName,
+        Account = tolower(coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName))),
+        ChangeIP = tostring(InitiatedBy.user.ipAddress);
+let mailboxChanges = OfficeActivity
+    | where TimeGenerated > ago(lookback)
+    | where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+    | project ChangeTime = TimeGenerated, Change = Operation, Account = tolower(UserId),
+        ChangeIP = coalesce(extract(@"(\d+\.\d+\.\d+\.\d+)", 1, ClientIP), ClientIP);
+union directoryChanges, mailboxChanges
+| join kind=inner riskySignins on Account
+| where ChangeTime between (RiskTime .. (RiskTime + window))
+// One action can log several events, so count kinds of change, not event names.
+| extend Kind = case(
+    Change has "security info", "MFA method",
+    Change has "device", "Device",
+    Change has "consent", "App approval",
+    "Inbox rule")
+| extend SameIP = set_has_element(RiskIPs, ChangeIP)
+| summarize
+    FirstChange = min(ChangeTime),
+    KindsOfChange = dcount(Kind),
+    Kinds = make_set(Kind, 4),
+    Changes = make_set(Change, 10),
+    FromRiskyIP = countif(SameIP)
+    by Account, SessionId, RiskTime
+| extend MinutesToFirstChange = datetime_diff("minute", FirstChange, RiskTime)
+| order by FromRiskyIP desc, KindsOfChange desc, MinutesToFirstChange asc

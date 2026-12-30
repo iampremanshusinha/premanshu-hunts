@@ -1,0 +1,35 @@
+// Hunt 1: one session ID, used from more than one network.
+// A stolen session cookie keeps the session ID of the original sign-in.
+let lookback = 7d;
+let window = 24h;
+let interactive = SigninLogs
+    | where TimeGenerated > ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, UserAgent, AppDisplayName,
+        ASN = tostring(AutonomousSystemNumber),
+        Country = tostring(LocationDetails.countryOrRegion);
+let nonInteractive = AADNonInteractiveUserSignInLogs
+    | where TimeGenerated > ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, UserAgent, AppDisplayName,
+        ASN = tostring(AutonomousSystemNumber),
+        Country = tostring(parse_json(LocationDetails).countryOrRegion);
+let firstSeen = interactive
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstIP = IPAddress,
+        FirstASN = ASN, FirstCountry = Country, FirstAgent = UserAgent;
+union interactive, nonInteractive
+| join kind=inner firstSeen on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + window))
+| where isnotempty(ASN) and isnotempty(FirstASN) and ASN != FirstASN
+| summarize
+    FirstReuse = min(TimeGenerated),
+    Events = count(),
+    NewIPs = make_set(IPAddress, 20),
+    NewASNs = make_set(ASN, 20),
+    NewCountries = make_set(Country, 20),
+    Apps = make_set(AppDisplayName, 20),
+    AgentChanged = max(toint(UserAgent != FirstAgent))
+    by UserPrincipalName, SessionId, FirstTime, FirstIP, FirstASN, FirstCountry
+| extend MinutesToReuse = datetime_diff("minute", FirstReuse, FirstTime)
+| order by AgentChanged desc, MinutesToReuse asc

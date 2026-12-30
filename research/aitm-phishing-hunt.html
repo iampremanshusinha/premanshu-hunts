@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hunting AitM phishing | Premanshu Sinha</title>
+<meta name="description" content="A KQL hunt for adversary-in-the-middle phishing in Microsoft Entra ID, built on session IDs that appear on more than one network.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+h1,h2{font-weight:800;line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,68px);max-width:17ch}h2{font-size:clamp(27px,3.2vw,38px);margin:72px 0 18px}
+h3{font-size:20px;line-height:1.3;margin:40px 0 8px}
+a{color:var(--accent);text-underline-offset:4px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+header{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px) clamp(44px,6vw,76px)}
+header a{color:#fff;display:inline-flex;align-items:center;min-height:64px;font-weight:700;margin-bottom:clamp(20px,4vw,48px)}
+header :focus-visible{outline-color:#fff}
+header p{font-size:20px;max-width:60ch;margin-top:22px;color:#e4f1f5}
+.in{max-width:1000px;margin:auto}
+main{padding:0 max(5vw,20px) 88px}
+main p,main ul,main ol{max-width:70ch}main p+p{margin-top:14px}main ul,main ol{padding-left:22px;margin-top:12px}li+li{margin-top:8px}
+.draft{background:var(--tint);border-bottom:1px solid var(--rule);padding:14px max(5vw,20px);font-weight:600}
+.box{background:var(--tint);border-radius:24px;padding:28px;margin-top:40px}.box h2{margin:0 0 12px;font-size:26px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0!important;margin-top:26px!important;max-width:none!important}
+.flow li{margin:0;border-radius:20px;padding:20px;background:var(--tint);border-top:6px solid var(--quiet);font-size:15px;line-height:1.5}
+.flow b{display:block;font-size:18px;line-height:1.25;margin-bottom:8px}.flow .bad{border-color:var(--coral)}.flow .good{border-color:var(--aqua)}
+figure{margin-top:20px;border-radius:18px;overflow:hidden;background:#0a1c30;color:#e4f1f5}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 10px 8px 20px;background:#15395a;font-weight:700;font-size:15px}
+.copy{font:inherit;color:#0b1f33;background:var(--aqua);border:0;border-radius:99px;min-height:44px;padding:0 20px;cursor:pointer;flex:none}
+pre{margin:0;padding:20px;overflow-x:auto;font:14px/1.6 Consolas,Menlo,monospace}pre i{color:#8fc9c0;font-style:normal}
+.scroll{overflow-x:auto;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.todo{border:2px dashed var(--coral);border-radius:20px;padding:24px;margin-top:18px}
+.src li{overflow-wrap:anywhere}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.box{padding:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
+<h1>One session, two networks: hunting AitM phishing</h1>
+<p>MFA can succeed and the account can still be stolen. This hunt looks for the trace that leaves behind in Microsoft Entra ID sign-in logs.</p></div></header>
+<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<main><div class="in">
+<section class="box"><h2>In short</h2><ul>
+<li>A stolen session cookie keeps the session ID of the original sign-in. Seeing one session ID on two networks is therefore a strong lead.</li>
+<li>That lead has a blind spot: an attacker who stays on the same proxy never changes network. A second query covers it.</li>
+<li>If a lead is confirmed, a password reset is not enough. Revoke sessions, then remove attacker-made MFA changes and inbox rules.</li></ul></section>
+
+<h2>How the attack works</h2>
+<p>An adversary-in-the-middle (AitM) site sits between the user and the real sign-in page. The user completes a genuine sign-in, including MFA, and the proxy keeps the session cookie. In 2022 Microsoft described a campaign of this kind that had attempted to target more than 10,000 organizations since September 2021 <a href="#s1">[1]</a>.</p>
+<ol class="flow"><li><b>User signs in</b>They enter a password and approve MFA on a proxied page.</li><li class="bad"><b>Proxy relays it</b>Entra ID logs a valid sign-in, coming from the proxy’s network.</li><li class="bad"><b>Cookie is reused</b>The attacker opens the session elsewhere. The session ID stays the same.</li><li class="good"><b>Hunt finds it</b>One session ID now appears on two networks.</li></ol>
+
+<h2>Hypothesis</h2>
+<p>If a session cookie was stolen through AitM phishing, the sign-in logs will show a successful interactive sign-in, followed by activity with the same session ID from a different network.</p>
+<p>I compare networks by autonomous system number (ASN), the identifier of the network operator. IP addresses change often during normal use, and country is too coarse to catch an attacker using a nearby proxy.</p>
+
+<h2>The hunt</h2>
+<h3>1. Find sessions that change network</h3>
+<p>The query takes the first interactive sign-in for each session, then looks for the same session on another ASN within 24 hours. It includes non-interactive sign-ins, because token refreshes are recorded there. Microsoft published a similar approach based on country <a href="#s1">[1]</a>.</p>
+<figure><figcaption>Session reuse across networks<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 1: one session ID, used from more than one network.</i>
+<i>// A stolen session cookie keeps the session ID of the original sign-in.</i>
+let lookback = 7d;
+let window = 24h;
+let interactive = SigninLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, UserAgent, AppDisplayName,
+        ASN = tostring(AutonomousSystemNumber),
+        Country = tostring(LocationDetails.countryOrRegion);
+let nonInteractive = AADNonInteractiveUserSignInLogs
+    | where TimeGenerated &gt; ago(lookback)
+    | where ResultType == "0" and isnotempty(SessionId)
+    | project TimeGenerated, UserPrincipalName, SessionId, IPAddress, UserAgent, AppDisplayName,
+        ASN = tostring(AutonomousSystemNumber),
+        Country = tostring(parse_json(LocationDetails).countryOrRegion);
+let firstSeen = interactive
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstIP = IPAddress,
+        FirstASN = ASN, FirstCountry = Country, FirstAgent = UserAgent;
+union interactive, nonInteractive
+| join kind=inner firstSeen on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + window))
+| where isnotempty(ASN) and isnotempty(FirstASN) and ASN != FirstASN
+| summarize
+    FirstReuse = min(TimeGenerated),
+    Events = count(),
+    NewIPs = make_set(IPAddress, 20),
+    NewASNs = make_set(ASN, 20),
+    NewCountries = make_set(Country, 20),
+    Apps = make_set(AppDisplayName, 20),
+    AgentChanged = max(toint(UserAgent != FirstAgent))
+    by UserPrincipalName, SessionId, FirstTime, FirstIP, FirstASN, FirstCountry
+| extend MinutesToReuse = datetime_diff("minute", FirstReuse, FirstTime)
+| order by AgentChanged desc, MinutesToReuse asc</code></pre></figure>
+<h3>2. Cover the blind spot</h3>
+<p>If the attacker works from the proxy itself, the network never changes and the first query returns nothing. This one looks for sign-ins without a registered device, from a network the user has not used in the previous 30 days. Sign-ins through OfficeHome rank higher because Microsoft saw that application in the 2022 campaign <a href="#s1">[1]</a>. It is a hint, not a filter, since phishing kits change.</p>
+<figure><figcaption>New network, no registered device<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Hunt 2: browser sign-in from a network this user has not used before,</i>
+<i>// with no registered device. Covers attackers who reuse the session</i>
+<i>// from the same proxy, which Hunt 1 cannot see.</i>
+let recent = 7d;
+let baseline = 30d;
+let officeHome = "4765445b-32c6-49b0-83e6-1d93765276ca";
+let knownNetworks = SigninLogs
+    | where TimeGenerated between (ago(baseline + recent) .. ago(recent))
+    | where ResultType == "0"
+    | summarize by UserId, ASN = tostring(AutonomousSystemNumber);
+SigninLogs
+| where TimeGenerated &gt; ago(recent)
+| where ResultType == "0"
+| where isempty(tostring(DeviceDetail.deviceId))
+| extend ASN = tostring(AutonomousSystemNumber)
+| where isnotempty(ASN)
+| join kind=leftanti knownNetworks on UserId, ASN
+| summarize
+    FirstSeen = min(TimeGenerated),
+    Events = count(),
+    ViaOfficeHome = countif(AppId == officeHome),
+    Apps = make_set(AppDisplayName, 20),
+    Agents = make_set(UserAgent, 10)
+    by UserPrincipalName, UserId, SessionId, IPAddress, ASN,
+       Country = tostring(LocationDetails.countryOrRegion)
+| order by ViaOfficeHome desc, FirstSeen desc</code></pre></figure>
+<h3>3. Check what happened next</h3>
+<p>Microsoft has documented attackers creating inbox rules to hide replies and adding their own MFA method to keep access <a href="#s1">[1]</a> <a href="#s2">[2]</a>. Either one, close in time to a suspect session, raises confidence sharply.</p>
+<figure><figcaption>Inbox rules<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Pivot 1: inbox rules created or changed by the suspect users.</i>
+<i>// SameSession = true ties the rule to the suspect session.</i>
+<i>// An empty RuleSession means "unknown", not "clean".</i>
+let suspectUsers = dynamic(["user@example.com"]);
+let suspectSessions = dynamic(["&lt;session-id&gt;"]);
+OfficeActivity
+| where TimeGenerated &gt; ago(7d)
+| where OfficeWorkload == "Exchange"
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules")
+| where UserId in~ (suspectUsers)
+| extend RuleSession = tostring(parse_json(tostring(AppAccessContext)).AADSessionId)
+| extend SameSession = RuleSession in (suspectSessions)
+| project TimeGenerated, UserId, Operation, ClientIP, RuleSession, SameSession, Parameters
+| order by TimeGenerated asc</code></pre></figure>
+<figure><figcaption>MFA changes<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Pivot 2: MFA methods added or changed on the suspect accounts.</i>
+let suspectUsers = dynamic(["user@example.com"]);
+AuditLogs
+| where TimeGenerated &gt; ago(7d)
+| where OperationName has "security info"
+| extend Actor = tostring(InitiatedBy.user.userPrincipalName),
+         ActorIP = tostring(InitiatedBy.user.ipAddress),
+         Target = tostring(TargetResources[0].userPrincipalName)
+| where Actor in~ (suspectUsers) or Target in~ (suspectUsers)
+| project TimeGenerated, OperationName, Result, Actor, ActorIP, Target, ResultReason
+| order by TimeGenerated asc</code></pre></figure>
+
+<h2>Telling real leads from noise</h2>
+<div class="scroll"><table><thead><tr><th>Likely harmless</th><th>Why it appears</th><th>How to check</th></tr></thead><tbody>
+<tr><td>Phone or laptop on the move</td><td>Wi-Fi to mobile data changes the ASN</td><td>Same user agent, familiar mobile network</td></tr>
+<tr><td>VPN or secure web gateway</td><td>Traffic leaves from another provider</td><td>ASN is shared by many users in the organization</td></tr>
+<tr><td>Travel or a new home network</td><td>No baseline for that network</td><td>Registered device, or the user confirms</td></tr></tbody></table></div>
+<p style="margin-top:18px">Escalate faster when the user agent changes with the network, the gap is only minutes, or an inbox rule or MFA change follows. Exclude known networks per user where possible, because a global exclusion also hides attackers on the same provider.</p>
+
+<h2>Lab results</h2>
+<div class="todo"><p><b>Not tested yet.</b> This section will show what each query returned in a private test tenant, the false positives found, and what changed as a result.</p></div>
+<h3>Logic test</h3>
+<p>The core logic can be checked without any tenant. This query uses made-up rows and should return one session, <code>s-replayed</code>.</p>
+<figure><figcaption>Synthetic test<button type="button" class="copy">Copy</button></figcaption><pre tabindex="0"><code><i>// Logic test for Hunt 1 using synthetic rows. Needs no real data.</i>
+<i>// Expected: exactly one row, session "s-replayed".</i>
+<i>// IP addresses and ASNs are from ranges reserved for documentation.</i>
+let events = datatable(TimeGenerated:datetime, User:string, SessionId:string, IP:string, ASN:string)
+[
+    datetime(2026-01-10 09:00), "a@example.com", "s-replayed", "192.0.2.10",   "64496",
+    datetime(2026-01-10 09:12), "a@example.com", "s-replayed", "203.0.113.50", "64511",
+    datetime(2026-01-10 09:00), "b@example.com", "s-normal",   "192.0.2.20",   "64496",
+    datetime(2026-01-10 10:00), "b@example.com", "s-normal",   "192.0.2.21",   "64496",
+    datetime(2026-01-10 09:00), "c@example.com", "s-too-late", "192.0.2.30",   "64496",
+    datetime(2026-01-12 09:00), "c@example.com", "s-too-late", "203.0.113.60", "64511"
+];
+let firstSeen = events
+    | summarize arg_min(TimeGenerated, *) by SessionId
+    | project SessionId, FirstTime = TimeGenerated, FirstASN = ASN;
+events
+| join kind=inner firstSeen on SessionId
+| where TimeGenerated between (FirstTime .. (FirstTime + 24h))
+| where ASN != FirstASN
+| summarize FirstReuse = min(TimeGenerated), NewASNs = make_set(ASN) by User, SessionId, FirstTime, FirstASN</code></pre></figure>
+
+<h2>If a lead is confirmed</h2>
+<ol><li>Revoke the user’s sessions, then reset the password. Microsoft notes that a reset alone does not solve a stolen session <a href="#s2">[2]</a>.</li><li>Remove MFA methods and inbox rules the attacker added.</li><li>Review mail sent from the account, since compromised mailboxes are used to phish others.</li><li>Search for other users who received the same lure or signed in from the same network.</li></ol>
+<p style="margin-top:16px">To prevent a repeat, move users to phishing-resistant MFA such as FIDO2 keys or certificates, and require managed devices for sensitive access. Token Protection can also bind sign-in tokens to a device, but support in browsers is still limited <a href="#s4">[4]</a>.</p>
+
+<h2>ATT&amp;CK mapping</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Technique</th><th>ID</th></tr></thead><tbody><tr><td>The user opens the lure</td><td>Spearphishing Link</td><td><a href="https://attack.mitre.org/techniques/T1566/002/">T1566.002</a></td></tr><tr><td>The proxy relays the sign-in</td><td>Adversary-in-the-Middle</td><td><a href="https://attack.mitre.org/techniques/T1557/">T1557</a></td></tr><tr><td>The session cookie is captured</td><td>Steal Web Session Cookie</td><td><a href="https://attack.mitre.org/techniques/T1539/">T1539</a></td></tr><tr><td>The cookie is reused</td><td>Web Session Cookie</td><td><a href="https://attack.mitre.org/techniques/T1550/004/">T1550.004</a></td></tr><tr><td>MFA methods are changed</td><td>Multi-Factor Authentication</td><td><a href="https://attack.mitre.org/techniques/T1556/006/">T1556.006</a></td></tr><tr><td>Inbox rules hide replies</td><td>Email Hiding Rules</td><td><a href="https://attack.mitre.org/techniques/T1564/008/">T1564.008</a></td></tr></tbody></table></div>
+
+<h2>Limits</h2>
+<ul><li>The hunt needs non-interactive sign-in logs. Without them, much of the reuse may be invisible.</li><li>Some records have no session ID or ASN, and the queries skip them.</li><li>Reuse after more than 24 hours is missed by the first query. Widening the window adds noise.</li><li>A match is a lead for investigation, not proof of compromise.</li></ul>
+
+<h2>Sources</h2>
+<ol class="src">
+<li id="s1">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2022/07/12/from-cookie-theft-to-bec-attackers-use-aitm-phishing-sites-as-entry-point-to-further-financial-fraud/">From cookie theft to BEC</a>, July 2022</li>
+<li id="s2">Microsoft, <a href="https://www.microsoft.com/en-us/security/blog/2023/06/08/detecting-and-mitigating-a-multi-stage-aitm-phishing-and-bec-campaign/">Detecting and mitigating a multi-stage AiTM phishing and BEC campaign</a>, June 2023</li>
+<li id="s3">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-track-linkable-identifiers">Linkable identifiers in Microsoft Entra</a>, on tracing a session ID across logs</li>
+<li id="s4">Microsoft Learn, <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection">Token Protection in Conditional Access</a></li>
+<li id="s5">Microsoft Learn, table references for <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs">SigninLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/aadnoninteractiveusersigninlogs">AADNonInteractiveUserSignInLogs</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/officeactivity">OfficeActivity</a> and <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs">AuditLogs</a></li></ol>
+<p style="margin-top:56px"><strong>Read next:</strong> <a href="token-replay-hunt.html">Issued here, used there: hunting token replay</a></p>
+</div></main>
+<script>
+{
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const code = b.closest('figure').querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
