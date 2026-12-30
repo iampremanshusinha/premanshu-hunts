@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premanshu Sinha | Cyber Threat Intelligence</title>
+<meta name="description" content="Premanshu Sinha is a Senior Cyber Threat Intelligence Analyst at Capgemini in Hyderabad, working in threat hunting, detection engineering and incident investigation across Microsoft Sentinel, Defender XDR and Entra ID.">
+<meta property="og:title" content="Premanshu Sinha, Cyber Threat Intelligence">
+<meta property="og:description" content="Threat hunting, detection engineering and incident investigation across Microsoft Sentinel, Defender XDR and Entra ID.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://iampremanshusinha.github.io/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Premanshu Sinha, Cyber Threat Intelligence. I find the attacker in the noise.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230b5c7d'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Arial' font-weight='700' font-size='14' fill='%23fff'%3EPS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<script>
+{
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved
+    : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1f33;--soft:#4c6073;--rule:#d3e0e8;--tint:#edf5f8;--card:#fff;--accent:#0b6b8a;--deep:#0a2444;--sea:#0b5c7d;--night:#0a2444;--coral:#ff9378;--aqua:#74e4d3;--quiet:#bfd7e2}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07141f;--ink:#eaf4f7;--soft:#a5bac6;--rule:#21404f;--tint:#0b1e2c;--card:#122d3f;--accent:#74e4d3;--night:#122d3f;--quiet:#335a6e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Plus Jakarta Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2{font-weight:800;line-height:1.06;letter-spacing:-.025em;word-spacing:.04em;text-wrap:balance}
+h1{font-size:clamp(44px,6.7vw,92px)}
+h2{font-size:clamp(34px,4.8vw,62px)}
+h3{font-size:19px;line-height:1.3;font-weight:700}
+a{color:inherit;text-underline-offset:5px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.band{padding:clamp(64px,8vw,120px) max(5vw,20px)}
+.in{max-width:1240px;margin:auto}
+.tint{background:var(--tint)}
+.lead{color:var(--soft);font-size:19px;max-width:56ch;margin-top:18px}
+
+nav{position:sticky;top:0;z-index:5;background:var(--deep);color:#fff;padding:0 max(5vw,20px)}
+nav .in{display:flex;gap:clamp(14px,2.2vw,28px)}
+nav a{white-space:nowrap;display:flex;align-items:center;min-height:64px;text-decoration:none;font-size:15px;font-weight:600}
+nav a:hover{color:var(--aqua)}
+nav a:first-child{margin-right:auto;font-size:18px;font-weight:800}
+#theme{flex:none;align-self:center;display:grid;place-items:center;width:44px;height:44px;margin-right:-11px;padding:0;border:0;border-radius:50%;background:none}
+#theme:hover{background:#ffffff26}
+#theme svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sun,[data-theme=dark] .moon{display:none}[data-theme=dark] .sun{display:block}
+nav :focus-visible,.hero :focus-visible,footer :focus-visible,.path :focus-visible{outline-color:#fff}
+
+.hero{position:relative;background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff;padding:0 max(5vw,20px);overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 48px;min-height:min(780px,calc(100svh - 64px));align-items:center;padding:36px 0 56px}
+.who1{font-size:20px;font-weight:700;line-height:1.4;margin-bottom:22px}
+.who1 span{display:block;font-weight:500;color:#d5e8ef}
+.sum{font-size:19px;margin-top:26px;max-width:50ch;color:#e4f1f5}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border:2px solid #fff;border-radius:99px;background:none;color:#fff;font-weight:700;text-decoration:none;transition:transform .2s,background .2s}
+.btn:first-child{background:var(--coral);border-color:var(--coral);color:#0b1f33}
+.btn:hover{transform:translateY(-3px);background:#fff;border-color:#fff;color:#0b1f33}
+.scene{align-self:stretch;min-height:340px}
+
+.fig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px}
+.fig dt{font-size:clamp(46px,6.2vw,86px);font-weight:800;line-height:1;letter-spacing:-.045em;color:var(--accent);font-variant-numeric:tabular-nums}
+.fig dd{margin-top:14px;max-width:25ch;color:var(--soft)}
+
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:48px}
+.tile{grid-column:span 2;background:var(--card);border-radius:24px;padding:30px;display:flex;flex-direction:column;gap:22px;transition:transform .25s}
+.tile:hover{transform:translateY(-6px)}
+.tile h3{font-size:27px;line-height:1.15;letter-spacing:-.02em;font-weight:800}
+.tile h3+p{color:var(--soft);margin-top:10px}
+.tile.w{grid-column:span 4}
+.tile.dark{background:var(--deep);color:#fff}.tile.dark h3{font-size:clamp(27px,3vw,38px)}.tile.dark h3+p{color:#c6dbe5}
+[data-theme=dark] .tile.dark{background:#0e4865}
+.tile.hot{background:var(--aqua);color:#0b1f33}.tile.hot h3+p{color:#1c3d4a}
+.trail li{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 16px;padding:0 0 26px 28px;line-height:1.4}
+.trail li::before{content:"";position:absolute;left:0;top:5px;width:13px;height:13px;border-radius:50%;background:var(--coral)}
+.trail li:not(:last-child)::after{content:"";position:absolute;left:5px;top:18px;bottom:-5px;width:3px;background:var(--coral)}
+.trail li:last-child{padding-bottom:0}
+.trail span{color:#c6dbe5;font-size:15px}.trail b{font-size:18px}
+.answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.answers div{background:#ffffff1a;border-radius:14px;padding:16px}
+.answers dt{color:var(--aqua);font-size:15px;font-weight:700}.answers dd{margin-top:4px;font-weight:600;font-size:16px;line-height:1.4}
+.turn{display:grid;gap:8px}
+.turn li{border-radius:14px;padding:12px 16px;background:var(--tint);line-height:1.35;font-weight:700;overflow-wrap:anywhere}
+.turn span{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.turn li:last-child{background:var(--deep);color:#fff}.turn li:last-child span{color:#c6dbe5}
+[data-theme=dark] .turn li:last-child{background:var(--sea)}
+.hot .turn li{background:#ffffff80}.hot .turn span{color:#1c3d4a}.hot .turn li:last-child,[data-theme=dark] .hot .turn li:last-child{background:#0a2444}.hot .turn li:last-child span{color:#c6dbe5}
+.why{display:grid;gap:14px}
+.why li{border-left:5px solid var(--coral);padding-left:14px;line-height:1.4}.why b{display:block;font-size:18px}.why span{color:var(--soft);font-size:16px}
+.why.good li{border-color:#2bbfa9}
+.proof{margin-top:auto;padding-top:16px;border-top:1px solid var(--rule);font-size:16px;line-height:1.4}
+.proof b{font-size:24px;letter-spacing:-.02em;color:var(--accent);margin-right:4px}
+.dark .proof{border-color:#ffffff40}.dark .proof b{color:var(--aqua)}
+.hot .proof{border-color:#0b1f3340}.hot .proof b{color:#0b1f33}
+
+.path{background:var(--night);color:#fff}
+[data-theme=dark] .path{background:#050f18}
+.path .lead{color:#c6dbe5}
+.steps{display:flex;gap:12px;margin-top:48px;min-height:540px}
+.steps li{--c:#15395a;position:relative;isolation:isolate;flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;border:2px solid #ffffff2e;border-radius:24px;background:var(--c);overflow:hidden;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,transform .3s}
+.steps li::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(#ffffff30 1.5px,transparent 1.6px) 0 0/20px 20px}
+.steps li::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 120px,var(--c) 225px)}
+.steps li.open{--c:#0e4865;flex-grow:2.7;border-color:var(--aqua)}
+.steps li:not(.open):hover{--c:#1d4a70;border-color:var(--coral);transform:translateY(-6px)}
+.art{position:absolute;z-index:-1;top:22px;left:50%;width:min(190px,92%);transform:translateX(-50%);fill:none;stroke:#a9d3e2;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.art .x{stroke:var(--coral)}.art .f{fill:var(--coral);stroke:none}
+.open .art{width:250px}
+.steps button{border:0;background:none;text-align:left;padding:22px 20px;width:100%}
+.steps li:not(.open) button{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding-top:220px}
+.steps li:not(.open) .art{top:58px}
+.steps li:not(.open) .more{margin-top:auto}
+.steps li:not(.open) button::after{content:"";position:absolute;inset:0}
+.steps button:focus-visible{outline-offset:-4px;border-radius:22px}
+.steps button b{display:block;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.01em}
+.gist{display:block;margin-top:10px;font-size:16px;line-height:1.4;color:#d5e8ef}
+.more{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:18px;padding:0 18px;border-radius:99px;background:var(--aqua);color:#0b1f33;font-size:16px;font-weight:700;transition:background .3s}
+.more::after{content:"+";font-size:22px;line-height:1}
+.steps li:hover .more{background:var(--coral)}
+.steps .open button{padding:190px 28px 0;cursor:default}
+.steps .open button b{font-size:clamp(28px,3vw,40px)}
+.open .gist,.open .more{display:none}
+.body{display:none;padding:18px 28px 28px;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.open .body{display:grid;animation:rise .5s}
+.body h3{color:var(--coral);font-size:16px}.body div+div h3{color:var(--aqua)}
+.body p{margin-top:4px;font-size:16px;line-height:1.5}
+.body .clue{grid-column:1/-1;background:#07141f8c;border-radius:14px;padding:14px 16px}
+.body .clue h3{color:#fff}
+.body>a{grid-column:1/-1;justify-self:start;min-height:44px;display:inline-flex;align-items:center;font-weight:700;color:var(--aqua)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.note{font-size:14px;color:#c6dbe5;margin-top:22px}
+
+.papers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:48px}
+.paper{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:24px;overflow:hidden;transition:transform .25s}
+.paper:hover{transform:translateY(-6px)}
+.pic{background:var(--deep);color:#fff;padding:30px;min-height:290px;display:grid;align-content:center;font-size:15px;font-weight:700;line-height:1.3}
+[data-theme=dark] .pic{background:#0e4865}
+.hops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hops li{display:flex;flex-direction:column;justify-content:space-between;gap:12px;border-radius:14px;padding:14px;background:#ffffff1a;border-top:4px solid var(--coral)}
+.hops b{align-self:flex-start;border-radius:99px;padding:2px 11px;background:var(--aqua);color:#0b1f33}
+.nets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nets p{border-radius:14px;padding:16px;background:#ffffff1a;border-top:4px solid var(--aqua)}.nets p+p{border-color:var(--coral)}
+.nets span{display:block;margin-top:4px;font-weight:500;color:#d5e8ef}
+.same{grid-column:span 2;justify-self:center;border-radius:99px;padding:8px 20px;background:var(--aqua);color:#0b1f33}
+.info{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:30px}
+.info h3{font-size:27px;line-height:1.18;letter-spacing:-.02em;font-weight:800}
+.info>p{color:var(--soft)}
+.info .chips li{background:var(--tint)}
+.go{margin-top:auto;min-height:44px;display:inline-flex;align-items:center;font-weight:700;color:var(--accent)}
+.go::after{content:"";position:absolute;inset:0;border-radius:24px}
+.go:focus-visible{outline:0}.go:focus-visible::after{outline:3px solid var(--accent);outline-offset:-3px}
+
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:18px}
+.mini{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;background:var(--card);border-radius:24px;border-top:6px solid var(--coral);padding:24px;transition:transform .25s}
+.mini:hover{transform:translateY(-6px)}
+.mini span{font-size:15px;font-weight:700;color:var(--accent)}
+.mini h3{font-size:22px;line-height:1.2;letter-spacing:-.01em;font-weight:800}
+.mini p{color:var(--soft);font-size:16px;line-height:1.5}
+
+.climb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-top:44px}
+.climb button{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;text-align:left;border:0;border-radius:20px 20px 0 0;padding:20px 24px;background:var(--tint);border-bottom:5px solid var(--quiet);min-height:124px;transition:background .25s}
+.climb button:nth-child(2){min-height:158px}.climb button:nth-child(3){min-height:192px}
+.climb b{font-size:clamp(17px,1.9vw,24px);line-height:1.2;letter-spacing:-.01em}
+.climb span{font-size:15px;color:var(--soft);line-height:1.4}
+.climb button:hover{background:var(--quiet)}
+.climb [aria-pressed=true],.climb [aria-pressed=true]:hover{background:var(--deep);color:#fff;border-color:var(--aqua)}
+[data-theme=dark] .climb [aria-pressed=true]{background:var(--sea)}
+.climb [aria-pressed=true] span{color:#d5e8ef}
+.job{margin-top:32px}.job[hidden]{display:none}
+.jt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;font-size:21px}
+.jt span{color:var(--soft);font-weight:600;font-size:16px}
+.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:20px}
+.card{grid-column:span 2;background:var(--tint);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:20px}
+.n5 .card:nth-child(-n+2),.n2 .card{grid-column:span 3}
+.ct{display:flex;align-items:center;gap:14px;margin:0;font-size:19px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
+.ct svg{flex:none;width:46px;height:46px;padding:11px;border-radius:14px;background:var(--deep);color:var(--aqua)}
+[data-theme=dark] .ct svg{background:var(--sea)}
+.ct svg,.kit dt svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stat{display:flex;align-items:center;gap:14px;line-height:1.3}
+.stat b{flex:none;font-size:52px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--accent);white-space:nowrap}
+.stat span{color:var(--soft)}
+.two .stat{flex-direction:column;align-items:flex-start;gap:4px}.two .stat b{font-size:40px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips li{background:var(--card);border-radius:99px;padding:5px 13px;font-size:15px;font-weight:600;line-height:1.4}
+.chips li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2bbfa9;margin-right:8px}
+.chips.bad li::before{background:#f2694a}
+.chain{display:flex;gap:26px}
+.chain li{position:relative;flex:1;background:var(--card);border-radius:14px;padding:14px;font-size:15px;font-weight:700;line-height:1.3;display:flex;align-items:center}
+.chain li:not(:last-child)::after{content:"";position:absolute;right:-18px;top:50%;width:9px;height:9px;border:solid var(--accent);border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}
+.chain li:last-child{background:var(--aqua);color:#0b1f33}
+.card:not(.n5 .card:nth-child(-n+2)) .chain{flex-direction:column;gap:22px}
+.card:not(.n5 .card:nth-child(-n+2)) .chain li:not(:last-child)::after{right:auto;left:22px;top:auto;bottom:-14px;transform:rotate(135deg)}
+.n2 .card .chain{flex-direction:column}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.two h4{margin:0 0 10px;font-size:15px;color:var(--soft)}
+.cmp{display:grid;gap:6px;font-size:15px}
+.cmp p{font-weight:600}.cmp b{color:var(--accent)}
+.cmp i{height:20px;border-radius:6px;background:var(--quiet);margin-bottom:8px}.cmp i.s{width:60%;background:#2bbfa9}
+.merge strong{display:block;margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--aqua);color:#0b1f33}
+.merge .chips{flex-direction:column;align-items:flex-start;border-left:4px solid #2bbfa9;padding-left:14px}
+.crew{display:flex;gap:5px}.crew svg{flex:1;max-width:28px;fill:#2bbfa9}
+details{margin-top:auto}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:700;color:var(--accent);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid;border-width:0 2.500px 2.500px 0;transform:translateY(-2px) rotate(45deg)}
+[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.pts li{font-size:16px;padding:12px 0;border-top:1px solid var(--rule)}
+
+.kit dl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:44px}
+.kit dl div{grid-column:span 2;background:var(--card);border-radius:24px;padding:26px}
+.kit dl div:nth-child(n+4){grid-column:span 3}
+.kit dt{display:flex;align-items:center;gap:14px;font-size:19px;line-height:1.25;font-weight:800}
+.kit dt svg{flex:none;width:46px;height:46px;padding:11px;border-radius:14px;background:var(--aqua);color:#0b1f33}
+.kit ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.kit li{background:var(--tint);border-radius:18px;padding:6px 14px;font-size:15px;font-weight:600;line-height:1.45}
+
+.cred{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+.cred li{border-radius:24px;padding:30px;background:var(--tint);display:flex;flex-direction:column;gap:6px}
+.cred li:nth-child(1){background:var(--night);color:#fff}.cred li:nth-child(1) b{color:var(--aqua)}.cred li:nth-child(1) p{color:#c6dbe5}
+.cred li:nth-child(2){background:var(--aqua);color:#0b1f33}.cred li:nth-child(2) b,.cred li:nth-child(2) p{color:#0b1f33}
+.cred b{font-size:clamp(40px,4.4vw,60px);line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--accent);margin-bottom:26px}
+.cred p{color:var(--soft)}
+
+footer{background:linear-gradient(125deg,var(--deep) 25%,var(--sea));color:#fff}
+footer h2{font-size:clamp(42px,7.6vw,104px)}
+footer .lead{color:#e4f1f5}
+.end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin-top:64px;padding-top:22px;border-top:1px solid #ffffff55;font-size:16px}
+.end a{overflow-wrap:anywhere;display:inline-flex;align-items:center;min-height:44px}
+
+@media(max-width:1100px){
+  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{flex-direction:column;min-height:0}
+  .steps li{flex:none}
+  .steps li:not(.open)::after{background:linear-gradient(90deg,var(--c) 55%,transparent)}
+  .steps li:not(.open) .art{left:auto;right:16px;top:50%;width:150px;transform:translateY(-50%)}
+  .steps li:not(.open) button{padding:22px 24px}
+  .steps li:not(.open) .more{margin-top:18px}
+  .steps li:not(.open) button b,.steps li:not(.open) .gist{max-width:calc(100% - 160px)}
+}
+@media(max-width:900px){
+  .hero .in{grid-template-columns:minmax(0,1fr);min-height:0;padding-bottom:48px}
+  .fig{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile,.tile.w{grid-column:span 3}.tile.w{grid-column:span 6}
+  .card,.kit dl div,.kit dl div:nth-child(n+4){grid-column:span 3}
+  .climb button{padding:16px;min-height:136px}.climb button:nth-child(2){min-height:176px}.climb button:nth-child(3){min-height:216px}.climb span{font-size:14px}
+  .cards .card.card .chain{flex-direction:column;gap:22px}
+  .cards .card.card .chain li:not(:last-child)::after{right:auto;left:22px;top:auto;bottom:-14px;transform:rotate(135deg)}
+  .n5 .card:nth-child(5),.n3 .card:nth-child(3),.kit dl div:nth-child(5){grid-column:span 6}
+  .cred,.papers{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:800px){nav a:nth-child(5){display:none}}
+@media(max-width:600px){
+  nav .in{gap:6px;justify-content:space-between}
+  nav a:first-child,nav a:nth-child(2){display:none}
+  .pic,.info{padding:22px}.hops{grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav a{font-size:14px}
+  .tile,.tile.w{grid-column:span 6;padding:24px}
+  .trail li,.answers,.minis{grid-template-columns:minmax(0,1fr)}
+  .body{grid-template-columns:minmax(0,1fr);padding:16px 22px 22px}
+  .steps .open button{padding:170px 22px 0}
+  .steps li:not(.open) .art{width:100px;right:12px}
+  .steps li:not(.open) button b,.steps li:not(.open) .gist{max-width:calc(100% - 96px)}
+  .cards .card.card,.kit dl div:nth-child(n){grid-column:span 6;min-height:0}
+  .card{padding:22px}
+  .climb{gap:6px}.climb button{padding:12px 10px;min-height:150px;border-radius:14px 14px 0 0}.climb button:nth-child(2){min-height:185px}.climb button:nth-child(3){min-height:220px}.climb b{font-size:15px}.climb span{font-size:13px}
+}
+@media(max-width:400px){nav a{font-size:13px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+@media print{#theme{display:none}nav{position:static}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><div class="in">
+  <a href="#top">Premanshu Sinha</a>
+  <a href="#expertise">Expertise</a>
+  <a href="#research">Research</a>
+  <a href="#experience">Experience</a>
+  <a href="#skills">Skills</a>
+  <a href="#credentials">Credentials</a>
+  <a href="#contact">Contact</a>
+  <button id="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800"/></svg>
+  </button>
+</div></nav>
+
+<main>
+<header class="hero" id="top">
+  <canvas id="noise" aria-hidden="true"></canvas>
+  <div class="in">
+    <div>
+      <p class="who1">Premanshu Sinha <span>Senior Analyst, Cyber Threat Intelligence at Capgemini</span></p>
+      <h1>I find the attacker in the noise.</h1>
+      <p class="sum">Threat hunting, detection engineering and intelligence across Microsoft Sentinel, Defender XDR and Entra ID, turned into action your team can take.</p>
+      <div class="act">
+        <a class="btn" href="mailto:iampremanshusinha@gmail.com">Get in touch</a>
+        <a class="btn" href="#research">See my work</a>
+        <a class="btn" href="Premanshu-Sinha-Resume.pdf" download>Download resume</a>
+      </div>
+    </div>
+    <div class="scene" id="scene"></div>
+  </div>
+</header>
+
+<section class="band" aria-label="Results"><dl class="in fig">
+  <div><dt>25+</dt><dd>advanced security incidents investigated from alert to resolution</dd></div>
+  <div><dt>~40%</dt><dd>less proof-of-concept analysis time with Microsoft Security Copilot</dd></div>
+  <div><dt>1,000s</dt><dd>of IOCs enriched through automated Python pipelines</dd></div>
+  <div><dt>10+</dt><dd>analysts mentored on ATT&amp;CK, detection and incident response</dd></div>
+</dl></section>
+
+<section class="band tint" id="expertise"><div class="in">
+  <h2>What I bring to your team</h2>
+  <p class="lead">Five things I do, what each looks like, and the work behind it. The examples are illustrative, not real cases.</p>
+  <div class="bento">
+    <div class="tile w dark">
+      <div><h3>I piece together the whole intrusion</h3><p>Three logs that mean little alone become one attacker timeline.</p></div>
+      <ol class="trail"><li><span>Process tree</span><b>Word starts PowerShell</b></li><li><span>PowerShell log</span><b>A hidden script downloads a file</b></li><li><span>Network telemetry</span><b>The laptop contacts an unknown server</b></li></ol>
+      <dl class="answers"><div><dt>What happened</dt><dd>A malicious document ran a hidden script</dd></div><div><dt>How far it went</dt><dd>One laptop, one account</dd></div><div><dt>What to contain</dt><dd>Isolate the laptop, block the server</dd></div></dl>
+      <p class="proof"><b>25+</b> advanced incidents investigated from alert to resolution</p></div>
+    <div class="tile">
+      <div><h3>I turn incidents into detections</h3><p>What one attacker did becomes a rule that catches the next.</p></div>
+      <ol class="turn"><li><span>Seen in an incident</span>A stolen session cookie is reused</li><li><span>Mapped to ATT&amp;CK</span>T1550.004, Web Session Cookie</li><li><span>Added to Microsoft Sentinel</span>A rule tuned to cut false positives</li></ol>
+      <p class="proof"><b>10+</b> Sentinel rules and KQL queries co-developed from incident data</p></div>
+    <div class="tile hot">
+      <div><h3>I automate the intelligence</h3><p>Python pipelines in Azure cut manual lookups.</p></div>
+      <ol class="turn"><li><span>Ingest</span>hxxp://203.0.113[.]50/login</li><li><span>Normalize</span>IP address, 203.0.113.50</li><li><span>Enrich</span>Context added from other sources</li><li><span>Send to Sentinel</span>Ready for detection and hunting</li></ol>
+      <p class="proof"><b>1,000s</b> of indicators enriched</p></div>
+    <div class="tile">
+      <div><h3>I watch where threats surface</h3><p>Social media, Telegram and the dark web, for VIPs and clients.</p></div>
+      <ul class="why"><li><b>Credential leaks</b><span>Exposed logins an attacker could use</span></li><li><b>Impersonation</b><span>Someone posing as a VIP or client</span></li><li><b>Planned attacks</b><span>Including risks to physical safety</span></li></ul>
+      <p class="proof">High-risk content flagged for <strong>immediate action</strong></p></div>
+    <div class="tile">
+      <div><h3>I make risk clear</h3><p>Each audience gets what it needs to decide.</p></div>
+      <ul class="why good"><li><b>Clients</b><span>Risk context, affected assets and mitigation steps</span></li><li><b>SOC teams and executives</b><span>Threat trends, risk posture and incident metrics</span></li><li><b>Stakeholders</b><span>Prioritized fixes for zero-days and active exploits</span></li></ul>
+      <p class="proof">Delivered as <strong>advisories, reports and dashboards</strong></p></div>
+  </div>
+</div></section>
+
+<section class="band path" id="focus"><div class="in">
+  <h2>Five moves. I hunt every one.</h2>
+  <p class="lead">Identity attacks are my hunting ground. Open any card to see how the attack works, how I hunt it and what can give it away.</p>
+  <ol class="steps" id="steps">
+    <li class="open"><svg class="art" viewBox="-2 0 220 126" aria-hidden="true"><rect x="6" y="52" width="46" height="34" rx="5"/><path d="M0 98h58"/><rect class="x" x="78" y="24" width="50" height="76" rx="7"/><path class="x" d="M88 44h30M88 60h30"/><circle class="f" cx="103" cy="81" r="7"/><path d="M160 88a15 15 0 0 1 1-30 21 21 0 0 1 39 6 12 12 0 0 1-2 24z"/><path class="x" d="M58 68h14M134 68h12" stroke-dasharray="1 8"/></svg>
+      <button type="button" aria-expanded="true" aria-controls="move0"><b>AitM phishing</b><span class="gist">Steals the session, even when MFA is on.</span><span class="more" aria-hidden="true">Open</span></button>
+      <div class="body" id="move0"><div><h3>The attacker</h3><p>Places a fake sign-in page between the user and the real one, and captures the session even when MFA succeeds.</p></div><div><h3>My hunt</h3><p>Proactive KQL hunts in Microsoft Sentinel and Defender XDR that uncovered AitM phishing campaigns.</p></div><div class="clue"><h3>What can give it away</h3><p>One session ID appears on two different networks.</p></div><a href="research/aitm-phishing-hunt.html">Read my AitM hunt</a></div></li>
+    <li><svg class="art" viewBox="-4 0 212 126" aria-hidden="true"><circle cx="100" cy="62" r="25"/><circle class="f" cx="92" cy="55" r="4.500"/><circle class="f" cx="108" cy="60" r="4.500"/><circle class="f" cx="97" cy="73" r="4.500"/><path class="x" d="M54 46a49 49 0 0 1 86-12M146 78a49 49 0 0 1-86 12"/><path class="x" d="M143 16v20h-20M57 108V88h20"/></svg>
+      <button type="button" aria-expanded="false" aria-controls="move1"><b>Token replay</b><span class="gist">Gets in with a stolen session, no password needed.</span><span class="more" aria-hidden="true">Open</span></button>
+      <div class="body" id="move1"><div><h3>The attacker</h3><p>Reuses a stolen session token to get in as the user, without needing the password.</p></div><div><h3>My hunt</h3><p>Analysis of complex authentication anomalies, covering token replay and SAML/Kerberos abuse.</p></div><div class="clue"><h3>What can give it away</h3><p>A valid session turns up on an unfamiliar device or network.</p></div><a href="research/token-replay-hunt.html">Read my token replay hunt</a></div></li>
+    <li><svg class="art" viewBox="-4 0 212 126" aria-hidden="true"><rect x="38" y="12" width="124" height="98" rx="10"/><path d="M38 34h124"/><circle class="f" cx="51" cy="23" r="4"/><path d="M80 54h64M80 72h44"/><path class="x" d="m54 53 5 5 9-10M54 71l5 5 9-10"/><rect class="x" x="98" y="86" width="50" height="15" rx="7"/></svg>
+      <button type="button" aria-expanded="false" aria-controls="move2"><b>OAuth app consent</b><span class="gist">Tricks a user into trusting a malicious app.</span><span class="more" aria-hidden="true">Open</span></button>
+      <div class="body" id="move2"><div><h3>The attacker</h3><p>Tricks a user into granting a malicious app access to their account data.</p></div><div><h3>My hunt</h3><p>Hunts for suspicious OAuth app consents across Azure and Entra ID.</p></div><div class="clue"><h3>What can give it away</h3><p>An unfamiliar app is granted access to mail or files.</p></div><a href="research/oauth-consent-hunt.html">Read my OAuth consent hunt</a></div></li>
+    <li><svg class="art" viewBox="-4 0 212 126" aria-hidden="true"><path d="M26 108h34V86h34V64h34V42h40v66z"/><path class="x" d="M34 66 100 14M78 12l24 0-4 23"/><path class="x" d="m134 28-3-20 10 8 8-11 8 11 10-8-3 20z"/></svg>
+      <button type="button" aria-expanded="false" aria-controls="move3"><b>Privilege escalation</b><span class="gist">Turns a small foothold into admin control.</span><span class="more" aria-hidden="true">Open</span></button>
+      <div class="body" id="move3"><div><h3>The attacker</h3><p>Turns a small foothold into powerful administrative access.</p></div><div><h3>My hunt</h3><p>Illicit privilege escalations hunted and contained across Azure and Entra ID.</p></div><div class="clue"><h3>What can give it away</h3><p>An account gains an admin role outside the normal process.</p></div><a href="research/privilege-escalation-hunt.html">Read my privilege escalation hunt</a></div></li>
+    <li><svg class="art" viewBox="-4 0 212 126" aria-hidden="true"><path d="M46 110h108M64 110V14h72v96"/><path class="x" d="M64 14l42 14v96l-42-14z"/><circle class="f" cx="96" cy="76" r="5"/><path class="x" d="M184 66h-34M162 52l-14 14 14 14"/></svg>
+      <button type="button" aria-expanded="false" aria-controls="move4"><b>Persistence</b><span class="gist">Leaves a hidden way back in.</span><span class="more" aria-hidden="true">Open</span></button>
+      <div class="body" id="move4"><div><h3>The attacker</h3><p>Leaves a way back in, ready for when the first door is closed.</p></div><div><h3>My hunt</h3><p>Proactive hunts that uncovered complex persistence mechanisms.</p></div><div class="clue"><h3>What can give it away</h3><p>A new MFA method or inbox rule appears soon after a suspicious sign-in.</p></div><a href="research/persistence-hunt.html">Read my persistence hunt</a></div></li>
+  </ol>
+  <p class="note">An illustrative path built from techniques I have hunted. It does not depict a single incident.</p>
+</div></section>
+
+<section class="band tint" id="research"><div class="in">
+  <h2>Research you can read</h2>
+  <p class="lead">A threat actor profile and five hunts, one for each move above. All are built from public sources, and every query is there to copy and challenge.</p>
+  <div class="papers">
+    <article class="paper">
+      <div class="pic"><ol class="hops" aria-label="Attack steps and where each detection applies"><li>Take the sync server<b>D1</b></li><li>Become Global Admin</li><li>Leave a backdoor<b>D2</b></li><li>Own Azure<b>D3</b></li><li>Steal the data</li><li>Destroy and extort<b>D4</b></li></ol></div>
+      <div class="info"><h3>Storm-0501: ransomware without the malware</h3><p>How an extortion group moves from the office network into Azure, steals the data and deletes the backups, with four places to catch it.</p>
+        <ul class="chips"><li>Threat actor profile</li><li>4 KQL detections</li><li>ATT&amp;CK mapped</li></ul>
+        <p>Queries written, testing still to come.</p>
+        <a class="go" href="research/storm-0501-profile.html">Read the Storm-0501 profile</a></div>
+    </article>
+    <article class="paper">
+      <div class="pic"><div class="nets"><p>Network A<span>The user signs in and passes MFA</span></p><p>Network B<span>The attacker reuses the cookie</span></p><strong class="same">Same session ID</strong></div></div>
+      <div class="info"><h3>One session, two networks: hunting AitM phishing</h3><p>MFA can succeed and the account can still be stolen. This hunt looks for the trace that leaves in Entra ID sign-in logs.</p>
+        <ul class="chips"><li>Threat hunt</li><li>4 KQL hunts</li><li>ATT&amp;CK mapped</li></ul>
+        <p>Queries written, testing still to come.</p>
+        <a class="go" href="research/aitm-phishing-hunt.html">Read the AitM hunt</a></div>
+    </article>
+  </div>
+  <ul class="minis">
+    <li class="mini"><span>Token replay</span><h3>Issued here, used there</h3><p>Compares who received each token with who used it.</p><p>3 KQL queries, testing still to come.</p><a class="go" href="research/token-replay-hunt.html">Read the token replay hunt</a></li>
+    <li class="mini"><span>OAuth consent</span><h3>The app you approved</h3><p>Finds risky app approvals, then checks what the app did.</p><p>3 KQL queries, testing still to come.</p><a class="go" href="research/oauth-consent-hunt.html">Read the OAuth consent hunt</a></li>
+    <li class="mini"><span>Privilege escalation</span><h3>New admin, first 24 hours</h3><p>Links a new role to what the account changed next.</p><p>3 KQL queries, testing still to come.</p><a class="go" href="research/privilege-escalation-hunt.html">Read the privilege escalation hunt</a></li>
+    <li class="mini"><span>Persistence</span><h3>The way back in</h3><p>Gathers the changes made soon after a risky sign-in.</p><p>3 KQL queries, testing still to come.</p><a class="go" href="research/persistence-hunt.html">Read the persistence hunt</a></li>
+  </ul>
+</div></section>
+
+<section class="band" id="experience"><div class="in">
+  <h2>Where I’ve done it</h2>
+  <p class="lead">Three roles, each a step up. Pick one to explore.</p>
+  <div class="climb" id="climb">
+    <button type="button" aria-pressed="false" aria-controls="role2"><span>January 2024 – May 2024</span><b>Cyber Security Trainer</b><span>ARK Infosolutions</span></button>
+    <button type="button" aria-pressed="false" aria-controls="role1"><span>May 2024 – December 2025</span><b>Analyst, CTI</b><span>Capgemini</span></button>
+    <button type="button" aria-pressed="true" aria-controls="role0"><span>January 2026 – Present</span><b>Senior Analyst, CTI</b><span>Capgemini</span></button>
+  </div>
+  <article class="job" id="role0">
+    <h3 class="jt">Senior Analyst, Cyber Threat Intelligence, Capgemini<span>January 2026 – Present</span></h3>
+    <div class="cards n5">
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5.500 5.500"/></svg>Hunting and incidents</h4><p class="stat"><b>25+</b><span>incidents, alert to resolution</span></p><ul class="chips bad"><li>AitM phishing</li><li>Token replay</li><li>OAuth consents</li><li>SAML/Kerberos abuse</li><li>Persistence</li></ul><details><summary>Full detail</summary><ul class="pts"><li>Led proactive KQL threat hunts within Microsoft Sentinel and Defender XDR to identify and neutralize sophisticated adversary behaviors, successfully uncovering AitM phishing campaigns and complex persistence mechanisms.</li><li>Investigated 25+ advanced security incidents from initial alert to resolution, reconstructing the attacker sequence and impact scope to drive targeted, actionable remediation efforts.</li><li>Hunted and contained illicit privilege escalations across Azure and Entra ID by analyzing complex authentication anomalies, including token replay, suspicious OAuth app consents, and SAML/Kerberos abuse.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Detection engineering</h4><ol class="chain"><li>Attacker technique</li><li>ATT&amp;CK and Kill Chain mapping</li><li>Tuned Sentinel rule</li></ol><ul class="chips "><li>Fewer false positives</li><li>Stronger credential-access coverage</li></ul><details><summary>Full detail</summary><ul class="pts"><li>Mapped adversary techniques to MITRE ATT&amp;CK and the Cyber Kill Chain, and built 5–10 Microsoft Sentinel analytic rules from them, tuning each to reduce false positives and improve detection coverage of credential access.</li><li>Co-developed a combined total of 10+ Sentinel rules and KQL queries from incident data, hardening credential-access defenses and drastically reducing false-positive noise.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="12" r="2.500"/><path d="M7.500 6.500 16.500 11M7.500 17.500 16.500 13"/></svg>Intelligence automation and exposure</h4><div class="cmp"><p>PoC analysis before</p><i></i><p>With Security Copilot <b>~40% less</b></p><i class="s"></i></div><ul class="chips "><li>Thousands of IOCs</li><li>Python and Azure</li><li>Exposed systems found</li></ul><details><summary>Full detail</summary><ul class="pts"><li>Built automated Python pipelines in Azure to ingest, normalize, and enrich thousands of IOCs, feeding Microsoft Sentinel to improve SIEM detection coverage, threat hunting, and indicator freshness while cutting manual lookup time.</li><li>Correlated live threat intelligence feeds against internal asset inventories to identify exposed systems and enable rapid deployment of compensating controls.</li><li>Integrated Microsoft Security Copilot into daily triage and threat research workflows to speed up script deobfuscation, KQL query prototyping, and executive incident reporting, cutting proof-of-concept (PoC) analysis time by roughly 40%.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Dark web, VIP and physical safety</h4><div class="two"><div><h4>Where I look</h4><ul class="chips "><li>Social media</li><li>Telegram</li><li>Dark web</li></ul></div><div><h4>What I catch</h4><ul class="chips bad"><li>Credential leaks</li><li>Impersonation</li><li>Planned attacks</li></ul></div></div><details><summary>Full detail</summary><ul class="pts"><li>Monitored social media, Telegram forums, and dark web sources for threats targeting VIPs and clients, including credential leaks, impersonation, and planned attacks, and flagged high-risk content for immediate action.</li><li>Investigated digital alerts involving risks to individuals’ physical safety, coordinating with clients, security teams, and stakeholders to assess severity, escalate, and track each case to resolution.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M9 16v-4M13.500 16V8M18 16v-6"/></svg>Reporting</h4><div class="two"><div><h4>What I show</h4><ul class="chips "><li>Threat trends</li><li>Risk posture</li><li>Incident metrics</li></ul></div><div><h4>Who uses it</h4><ul class="chips "><li>SOC teams</li><li>Executive leadership</li></ul></div></div><details><summary>Full detail</summary><ul class="pts"><li>Created client-ready reports and dashboards in Excel and PowerPoint to communicate threat trends, risk posture, and incident metrics to SOC teams and executive leadership.</li></ul></details></div>
+    </div>
+  </article>
+  <article class="job" id="role1">
+    <h3 class="jt">Analyst, Cyber Threat Intelligence, Capgemini<span>May 2024 – December 2025</span></h3>
+    <div class="cards n3">
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.500 20h19zM12 10v4M12 17v.1"/></svg>Advisories and vulnerabilities</h4><ol class="chain"><li>Zero-day or active exploit</li><li>Affected assets identified</li><li>Prioritized fix issued</li></ol><ul class="chips "><li>Shorter exposure windows</li></ul><details><summary>Full detail</summary><ul class="pts"><li>Delivered timely threat and vulnerability advisories to clients with risk context, affected assets, and mitigation steps, enabling prompt remediation.</li><li>Tracked emerging zero-day vulnerabilities and active exploitation, identified affected assets, and issued prioritized remediation and mitigation guidance to stakeholders, shortening exposure windows.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h8a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h8"/></svg>Intrusion analysis</h4><div class="merge"><ul class="chips "><li>Process trees</li><li>PowerShell logs</li><li>Network telemetry</li></ul><strong>One attacker timeline</strong></div><details><summary>Full detail</summary><ul class="pts"><li>Reconstructed attacker timelines for novel, multi-stage intrusions by correlating process trees, PowerShell logs, and network telemetry, delivering rapid containment strategies to technical and executive stakeholders.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500a6.500 6.500 0 0 1 3.500 5.500"/></svg>Team and SOC coverage</h4><div class="crew" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 23a9 9 0 0 1 18 0z"/></svg></div><div class="two"><p class="stat"><b>10+</b><span>analysts mentored</span></p><p class="stat"><b>24/7</b><span>SOC coverage</span></p></div><details><summary>Full detail</summary><ul class="pts"><li>Mentored 10+ analysts on MITRE ATT&amp;CK, threat detection, and incident response, improving escalation speed and quality on active intrusions.</li><li>Provided 24/7 SOC coverage through rotational, night, and out-of-hours shifts, ensuring continuous monitoring and rapid incident response.</li></ul></details></div>
+    </div>
+  </article>
+  <article class="job" id="role2">
+    <h3 class="jt">Cyber Security Trainer, ARK Infosolutions<span>January 2024 – May 2024</span></h3>
+    <div class="cards n2">
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-3 4.500 3 4.500H5"/></svg>CTF exercises and training</h4><ul class="chips "><li>CTF exploitation</li><li>Secure coding</li><li>Networking fundamentals</li><li>OSINT threat campaigns</li></ul><details><summary>Full detail</summary><ul class="pts"><li>Designed CTF exploitation exercises and training modules on secure coding, networking fundamentals and OSINT-based threat campaigns.</li></ul></details></div>
+      <div class="card"><h4 class="ct"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Attack labs</h4><ol class="chain"><li>Attack lifecycle</li><li>Adversary TTPs</li><li>Mapped to ATT&amp;CK</li></ol><details><summary>Full detail</summary><ul class="pts"><li>Built lab exercises around attack lifecycles and adversary TTPs mapped to MITRE ATT&amp;CK.</li></ul></details></div>
+    </div>
+  </article>
+</div></section>
+
+<section class="band tint kit" id="skills"><div class="in">
+  <h2>My toolkit</h2>
+  <dl>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5.500 5.500"/></svg>Cyber security</dt><dd><ul><li>Threat Hunting</li><li>Incident Response &amp; Root-Cause Analysis</li><li>Detection Engineering</li><li>SIEM/XDR</li><li>OS Internals (Windows/Linux)</li><li>Identity &amp; Auth Protocols (OAuth 2.0, SAML)</li></ul></dd></div>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Frameworks</dt><dd><ul><li>MITRE ATT&amp;CK</li><li>D3FEND</li><li>Cyber Kill Chain</li></ul></dd></div>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.500"/><circle cx="5" cy="18" r="2.500"/><circle cx="19" cy="12" r="2.500"/><path d="M7.500 6.500 16.500 11M7.500 17.500 16.500 13"/></svg>Threat intelligence platforms</dt><dd><ul><li>OpenCTI</li><li>MISP</li><li>Anomali</li><li>Recorded Future</li><li>VirusTotal</li></ul></dd></div>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M9 16v-4M13.500 16V8M18 16v-6"/></svg>Microsoft security and reporting</dt><dd><ul><li>Microsoft Defender XDR (Defender for Endpoint, Identity, Office 365, Cloud Apps)</li><li>Microsoft Sentinel</li><li>Entra ID</li><li>Power BI</li></ul></dd></div>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 4l-3 16"/></svg>Programming and query languages</dt><dd><ul><li>KQL (Kusto Query Language)</li><li>Python</li><li>PowerShell</li><li>SQL</li></ul></dd></div>
+  </dl>
+</div></section>
+
+<section class="band" id="credentials"><div class="in">
+  <h2>Certified and qualified</h2>
+  <ul class="cred">
+    <li><b>AZ-500</b><h3>Microsoft Certified: Azure Security Technologies</h3><p>July 2026</p></li>
+    <li><b>SC-200</b><h3>Microsoft Certified: Security Operations Analyst Associate</h3><p>December 2024</p></li>
+    <li><b>B.Tech</b><h3>Computer Science &amp; Engineering</h3><p>Specialization: Computer Networks &amp; Cyber Security</p><p>Galgotias University, September 2019 – August 2023</p></li>
+  </ul>
+</div></section>
+</main>
+
+<footer class="band" id="contact"><div class="in">
+  <h2>Put me on your hardest case.</h2>
+  <p class="lead">Hiring for threat intelligence, hunting or detection? Let’s talk.</p>
+  <div class="act">
+    <a class="btn" href="mailto:iampremanshusinha@gmail.com">Email me</a>
+    <a class="btn" href="https://linkedin.com/in/premanshusinha" target="_blank" rel="noopener">Connect on LinkedIn</a>
+    <a class="btn" href="Premanshu-Sinha-Resume.pdf" download>Download resume</a>
+  </div>
+  <div class="end"><a href="mailto:iampremanshusinha@gmail.com">iampremanshusinha@gmail.com</a><a href="https://linkedin.com/in/premanshusinha" target="_blank" rel="noopener">linkedin.com/in/premanshusinha</a><a href="#top">Premanshu Sinha, Hyderabad, Telangana</a></div>
+</div></footer>
+<script>
+{
+  const root = document.documentElement, btn = document.getElementById('theme');
+  const label = () => {
+    btn.title = `Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'} mode`;
+    btn.setAttribute('aria-label', btn.title);
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    label();
+  });
+  label();
+}
+</script>
+<script>
+{
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+
+  // attack path: one step open at a time
+  $('steps').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    for (const li of $('steps').children) {
+      const on = li.contains(btn);
+      li.classList.toggle('open', on);
+      li.querySelector('button').setAttribute('aria-expanded', on);
+    }
+  });
+
+  // career steps: one role at a time (all roles show if scripts are off)
+  const picks = [...$('climb').children];
+  const pick = btn => picks.forEach(b => {
+    b.setAttribute('aria-pressed', b === btn);
+    $(b.getAttribute('aria-controls')).hidden = b !== btn;
+  });
+  $('climb').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(b); });
+  pick(picks[2]);
+
+  // hero: drifting noise, with the attack path emerging from it
+  const cv = $('noise'), hero = $('top'), scene = $('scene'), g = cv.getContext('2d');
+  const names = ['Initial access', 'Persistence', 'Privilege escalation', 'Lateral movement', 'Impact'];
+  const spots = [[.07, .66], [.25, .9], [.43, .42], [.74, .56], [.88, .1]];
+  const below = [false, true, false, true, false]; // which side of the dot has room for its label
+  const tries = [[.45, .29, .66], [1.45, .58, .84], [2.55, .64, .2], [3.4, .96, .5]]; // dead ends: where they leave the path, and where they stop
+  let W = 0, H = 0, dots = [], nodes = [], ends = [], mouse = null, seen = true, frame = 0, start = performance.now();
+
+  const size = () => {
+    const box = hero.getBoundingClientRect(), sc = scene.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    if (Math.abs(box.width - W) < 1 && Math.abs(box.height - H) < 1) return;
+    W = box.width; H = box.height;
+    cv.width = W * d; cv.height = H * d;
+    g.setTransform(d, 0, 0, d, 0, 0);
+    const place = (x, y) => [sc.left - box.left + x * sc.width, sc.top - box.top + 20 + y * (sc.height - 70)];
+    nodes = spots.map(s => place(...s)); ends = tries.map(([k, x, y]) => [k, ...place(x, y)]);
+    dots = Array.from({length: Math.min(300, Math.round(W * H / 3600))}, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 1.8,
+      vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28 }));
+    if (still) draw(1e6);
+  };
+
+  const draw = now => {
+    const t = Math.max(0, now - start) / 1000; // the first frame can predate start
+    g.clearRect(0, 0, W, H);
+    for (const p of dots) {
+      if (!still) { p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + H) % H; }
+      const near = mouse ? Math.max(0, 1 - Math.hypot(p.x - mouse[0], p.y - mouse[1]) / 170) : 0;
+      if (near) {
+        g.strokeStyle = `rgba(255,255,255,${near * .65})`; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(...mouse); g.stroke();
+      }
+      g.fillStyle = `rgba(255,255,255,${.3 + near * .7})`;
+      g.beginPath(); g.arc(p.x, p.y, p.r + near * 2, 0, 7); g.fill();
+    }
+    const grown = Math.min(4, t * 1.6);
+    const at = k => {
+      const i = Math.min(3, Math.floor(k)), f = k - i, a = nodes[i], b = nodes[i + 1], o = nodes[i - 1] || a, c = nodes[i + 2] || b;
+      return [0, 1].map(n => { // smooth curve through every dot
+        const m = (b[n] - o[n]) * .4, q = (c[n] - a[n]) * .4, d = b[n] - a[n];
+        return a[n] + m * f + (3 * d - 2 * m - q) * f * f + (m + q - 2 * d) * f * f * f;
+      });
+    };
+    cv.at = at; // Coco walks on this curve
+    g.lineCap = g.lineJoin = 'round';
+    ends.forEach(([k, x, y]) => {
+      const f = Math.min(1, (grown - k) * 2); if (f <= 0) return;
+      const [a, b] = at(k), u = a + (x - a) * f, v = b + (y - b) * f;
+      g.strokeStyle = 'rgba(255,147,120,.45)'; g.lineWidth = 1.5; g.setLineDash([3, 7]);
+      g.beginPath(); g.moveTo(a, b); g.lineTo(u, v); g.stroke(); g.setLineDash([]);
+      if (f === 1) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = '#0a3a5a'; g.fill(); g.stroke(); }
+    });
+    g.strokeStyle = '#ff9378'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(...nodes[0]);
+    for (let k = .04; k < grown; k += .04) g.lineTo(...at(k));
+    g.lineTo(...at(grown)); g.stroke();
+    g.font = '700 15px "Plus Jakarta Sans","Segoe UI",sans-serif'; g.textAlign = 'center';
+    cv.labels = [];
+    nodes.forEach(([x, y], i) => {
+      if (grown < i) return;
+      const pulse = still ? .5 : (t * .55 + i * .2) % 1;
+      g.strokeStyle = `rgba(255,147,120,${1 - pulse})`; g.lineWidth = 2;
+      g.beginPath(); g.arc(x, y, 9 + pulse * 22, 0, 7); g.stroke();
+      g.fillStyle = '#ff9378'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+      const w = g.measureText(names[i]).width / 2 + 12, lx = Math.max(w, Math.min(W - w, x)), ly = below[i] ? y + 38 : y - 26;
+      g.strokeStyle = 'rgba(10,58,90,.9)'; g.lineWidth = 7; g.strokeText(names[i], lx, ly);
+      g.fillStyle = '#fff'; g.fillText(names[i], lx, ly);
+      cv.labels.push([lx - w + 12, ly - 14, lx + w - 12, ly + 5]); // Coco keeps off these
+    });
+    if (grown >= 4 && !still) {
+      const [x, y] = at((t * .9) % 4);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
+    }
+  };
+  const loop = now => { draw(now); frame = seen && !document.hidden ? requestAnimationFrame(loop) : 0; };
+  const wake = () => { if (!still && !frame && seen && !document.hidden) frame = requestAnimationFrame(loop); };
+
+  hero.addEventListener('pointermove', e => { const b = hero.getBoundingClientRect(); mouse = [e.clientX - b.left, e.clientY - b.top]; });
+  hero.addEventListener('pointerleave', () => { mouse = null; });
+  size();
+  const fit = new ResizeObserver(size); fit.observe(hero);
+  const view = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }); view.observe(hero);
+  document.addEventListener('visibilitychange', wake);
+  wake();
+}
+</script>
+<script>
+// Coco, the portfolio's guide dog. Matches a question to the facts below.
+// Runs entirely in the browser: nothing a visitor types is sent anywhere.
+// When the site or resume changes, update the answers here too.
+{
+const MAIL = ['Email Premanshu', 'mailto:iampremanshusinha@gmail.com'];
+const CV = ['Download resume', 'Premanshu-Sinha-Resume.pdf'];
+const LINKEDIN = ['LinkedIn', 'https://www.linkedin.com/in/premanshusinha/'];
+
+// keys: a word matches its own start ("certif" finds "certified"), a phrase must appear whole.
+// A number after the keys is how strongly they count (2 if left out).
+const ANSWERS = {
+  hello: { keys: [['hi', 'hello', 'hey', 'hii', 'namaste', 'good morning', 'good evening'], 1],
+    say: 'Woof! Hello! What would you like to know about Premanshu?', next: ['who', 'experience', 'research'] },
+  who: { ask: 'Who is Premanshu?', keys: [['who is', 'about premanshu', 'tell me about', 'introduce', 'summary', 'kaun', 'background', 'premanshu kon']],
+    say: 'Premanshu Sinha is a Senior Analyst in Cyber Threat Intelligence at Capgemini, based in Hyderabad. The work covers threat hunting, detection engineering and incident investigation across Microsoft Sentinel, Defender XDR and Entra ID.',
+    links: [['See the expertise', '#expertise']], next: ['experience', 'why', 'research'] },
+  experience: { ask: 'What experience is there?', keys: [['experience', 'career', 'job', 'years', 'work history', 'worked', 'where has', 'roles', 'anubhav', 'kaam', 'kitne saal', 'naukri', 'employ', 'companies']],
+    say: 'Three roles, each a step up:\n• Senior Analyst, Cyber Threat Intelligence, Capgemini: January 2026 to present\n• Analyst, Cyber Threat Intelligence, Capgemini: May 2024 to December 2025\n• Cyber Security Trainer, ARK Infosolutions: January 2024 to May 2024',
+    links: [['Explore each role', '#experience']], next: ['current', 'incidents', 'mentoring'] },
+  current: { ask: 'What does the current role involve?', keys: [['current', 'currently', 'now', 'right now', 'senior', 'present role', 'abhi', 'capgemini'], 3],
+    say: 'As a Senior Analyst at Capgemini since January 2026, Premanshu hunts threats with KQL, investigates advanced incidents, builds and tunes Sentinel rules, automates intelligence with Python, and monitors the dark web for threats to VIPs and clients.',
+    links: [['See this role', '#experience']], next: ['incidents', 'detection', 'darkweb'] },
+  trainer: { ask: 'What was the training role?', keys: [['trainer', 'training', 'ark', 'infosolutions', 'ctf', 'teach', 'osint'], 3],
+    say: 'At ARK Infosolutions, from January to May 2024, Premanshu designed CTF exercises and training on secure coding, networking and OSINT-based threat campaigns, plus attack labs mapped to MITRE ATT&CK.',
+    links: [['See the experience', '#experience']], next: ['mentoring', 'education', 'experience'] },
+  skills: { ask: 'What are the main skills?', keys: [['skill', 'strength', 'expertise', 'good at', 'speciali', 'capab', 'kya aata', 'toolkit', 'what can premanshu', 'what does premanshu do']],
+    say: 'The core skills are threat hunting, incident response and root-cause analysis, detection engineering, SIEM/XDR, Windows and Linux internals, and identity protocols such as OAuth 2.0 and SAML.',
+    links: [['See the toolkit', '#skills']], next: ['tools', 'code', 'certs'] },
+  tools: { ask: 'Which tools?', keys: [['tool', 'platform', 'sentinel', 'defender', 'xdr', 'siem', 'entra', 'opencti', 'misp', 'anomali', 'recorded future', 'virustotal', 'power bi', 'software', 'azure', 'technolog', 'tech stack']],
+    say: 'Microsoft Sentinel, Defender XDR, Entra ID and Power BI. For threat intelligence: OpenCTI, MISP, Anomali, Recorded Future and VirusTotal.',
+    links: [['See the toolkit', '#skills']], next: ['code', 'detection', 'frameworks'] },
+  code: { ask: 'Which programming languages?', keys: [['kql', 'kusto', 'powershell', 'sql', 'programming', 'coding', 'code', 'script', 'language'], 3],
+    say: 'KQL, Python, PowerShell and SQL. KQL is the main hunting language, and there are plenty of queries to read in the research section.',
+    links: [['Read the research', '#research']], next: ['automation', 'research', 'tools'] },
+  frameworks: { ask: 'Which security frameworks?', keys: [['framework', 'mitre', 'att&ck', 'attack framework', 'd3fend', 'kill chain'], 3],
+    say: 'MITRE ATT&CK, D3FEND and the Cyber Kill Chain. Every hunt in the research section is mapped to ATT&CK.',
+    links: [['Read the research', '#research']], next: ['research', 'detection', 'tools'] },
+  certs: { ask: 'Any certifications?', keys: [['certif', 'certs', 'cert', 'sc-200', 'sc200', 'az-500', 'az500', 'qualif', 'credential list', 'exam'], 3],
+    say: 'Two Microsoft certifications:\n• AZ-500, Azure Security Technologies: July 2026\n• SC-200, Security Operations Analyst Associate: December 2024',
+    links: [['See the credentials', '#credentials']], next: ['education', 'skills', 'resume'] },
+  education: { ask: 'What about education?', keys: [['educat', 'degree', 'university', 'college', 'study', 'studied', 'graduat', 'btech', 'b.tech', 'galgotias', 'padhai', 'school'], 3],
+    say: 'A B.Tech in Computer Science & Engineering from Galgotias University (September 2019 to August 2023), specializing in Computer Networks & Cyber Security.',
+    links: [['See the credentials', '#credentials']], next: ['certs', 'experience', 'skills'] },
+  research: { ask: 'Show me the research', keys: [['research', 'project', 'portfolio', 'write-up', 'writeup', 'article', 'blog', 'sample', 'hunts', 'queries', 'case stud']],
+    say: 'Six pieces you can read: a threat actor profile of Storm-0501, and five hunts covering AitM phishing, token replay, OAuth consent, privilege escalation and persistence. All use public sources.',
+    links: [['Browse the research', '#research']], next: ['storm', 'aitm', 'tested'] },
+  tested: { ask: 'Have the queries been tested?', keys: [['tested', 'testing', 'lab', 'proven', 'validated', 'do they work', 'does it work'], 3],
+    say: 'Not in a lab yet. The research queries are written from public documentation, and every page says that testing is still to come.',
+    links: [['Browse the research', '#research']], next: ['research', 'detection', 'contact'] },
+  storm: { ask: 'What is Storm-0501?', keys: [['storm', '0501', 'ransomware', 'threat actor', 'extortion', 'actor profile'], 4],
+    say: 'Storm-0501 is an extortion group that moves from the office network into Azure, steals the data and deletes the backups. The profile includes four KQL detections mapped to ATT&CK.',
+    links: [['Read the profile', 'research/storm-0501-profile.html']], next: ['aitm', 'privilege', 'tested'] },
+  aitm: { ask: 'What is AitM phishing?', keys: [['aitm', 'phishing', 'adversary in the middle', 'mfa', 'fake sign-in'], 4],
+    say: 'In AitM phishing, the attacker puts a fake sign-in page between you and the real one, and steals the session even when MFA succeeds. One clue is the same session ID on two different networks.',
+    links: [['Read the AitM hunt', 'research/aitm-phishing-hunt.html']], next: ['token', 'oauth', 'research'] },
+  token: { ask: 'What is token replay?', keys: [['token', 'replay', 'session theft', 'stolen session', 'cookie'], 4],
+    say: 'Token replay is when an attacker reuses a stolen session token to get in as the user, with no password needed. The hunt compares who received each token with who used it.',
+    links: [['Read the token replay hunt', 'research/token-replay-hunt.html']], next: ['oauth', 'aitm', 'research'] },
+  oauth: { ask: 'What is OAuth consent abuse?', keys: [['oauth', 'consent', 'malicious app'], 4],
+    say: 'Here the attacker tricks a user into giving a malicious app access to their account. The hunt finds risky app approvals, then checks what the app did.',
+    links: [['Read the OAuth hunt', 'research/oauth-consent-hunt.html']], next: ['privilege', 'token', 'research'] },
+  privilege: { ask: 'What about privilege escalation?', keys: [['privilege', 'escalat', 'global admin', 'admin role'], 4],
+    say: 'Privilege escalation turns a small foothold into admin control. The hunt links a new admin role to what that account changed in its first 24 hours.',
+    links: [['Read the privilege hunt', 'research/privilege-escalation-hunt.html']], next: ['persistence', 'storm', 'research'] },
+  persistence: { ask: 'What is persistence?', keys: [['persistence', 'persistent', 'backdoor', 'foothold', 'way back in'], 4],
+    say: 'Persistence is a hidden way back in, such as a new MFA method or inbox rule. The hunt gathers the changes made soon after a risky sign-in.',
+    links: [['Read the persistence hunt', 'research/persistence-hunt.html']], next: ['privilege', 'aitm', 'research'] },
+  hunting: { ask: 'How does Premanshu hunt threats?', keys: [['threat hunt', 'hunting', 'hunt', 'hunter'], 2.5],
+    say: 'With proactive KQL hunts in Microsoft Sentinel and Defender XDR. They have uncovered AitM phishing campaigns and complex persistence mechanisms. Identity attacks are the main hunting ground.',
+    links: [['See the five attacks', '#focus']], next: ['aitm', 'research', 'detection'] },
+  incidents: { ask: 'How many incidents?', keys: [['incident', 'investigat', 'dfir', 'intrusion', 'forensic', 'timeline', 'root cause'], 3],
+    say: 'Premanshu has investigated 25+ advanced security incidents from first alert to resolution, rebuilding the attacker’s steps and how far they got.',
+    links: [['See how', '#expertise']], next: ['hunting', 'detection', 'reports'] },
+  detection: { ask: 'What about detection rules?', keys: [['detection', 'detect', 'rule', 'false positive', 'analytic', 'tuning'], 3],
+    say: '10+ Sentinel rules and KQL queries, co-developed from incident data and tuned to cut false positives. They strengthen defenses against credential theft.',
+    links: [['See the experience', '#experience']], next: ['research', 'incidents', 'tested'] },
+  automation: { ask: 'Any automation work?', keys: [['automat', 'pipeline', 'python', 'ioc', 'indicator', 'copilot', 'enrich'], 3.5],
+    say: 'Python pipelines in Azure that collect, clean up and enrich thousands of IOCs, then feed them to Sentinel. Microsoft Security Copilot also cut proof-of-concept analysis time by roughly 40%.',
+    links: [['See the experience', '#experience']], next: ['code', 'detection', 'tools'] },
+  darkweb: { ask: 'Any dark web monitoring?', keys: [['dark web', 'darkweb', 'telegram', 'vip', 'social media', 'leak', 'impersonat', 'physical safety', 'executive protection'], 4],
+    say: 'Yes. Premanshu monitors social media, Telegram and the dark web for credential leaks, impersonation and planned attacks against VIPs and clients, including risks to physical safety.',
+    links: [['See the expertise', '#expertise']], next: ['reports', 'incidents', 'contact'] },
+  vulns: { ask: 'Any vulnerability work?', keys: [['vulnerab', 'zero-day', 'zero day', '0day', 'cve', 'patch', 'advisor', 'exploit'], 3],
+    say: 'Yes. As an Analyst at Capgemini, Premanshu tracked zero-days and active exploitation, identified affected assets and sent clients prioritized fixes.',
+    links: [['See the experience', '#experience']], next: ['reports', 'incidents', 'experience'] },
+  mentoring: { ask: 'Any mentoring or leadership?', keys: [['mentor', 'leader', 'team', 'manage', 'coach', '24/7', 'shift'], 3],
+    say: 'Premanshu has mentored 10+ analysts on MITRE ATT&CK, detection and incident response, and provided 24/7 SOC coverage, including night shifts.',
+    links: [['See the experience', '#experience']], next: ['trainer', 'reports', 'why'] },
+  reports: { ask: 'Who are the reports for?', keys: [['report', 'dashboard', 'communicat', 'stakeholder', 'executives', 'present to', 'powerpoint', 'excel', 'briefing'], 3],
+    say: 'Clients, SOC teams and executives. Premanshu creates reports and dashboards on threat trends, risk and incident numbers, so each audience gets what it needs to decide.',
+    links: [['See the expertise', '#expertise']], next: ['darkweb', 'mentoring', 'contact'] },
+  why: { ask: 'Why hire Premanshu?', keys: [['why hire', 'why should', 'hire', 'hiring', 'recruit', 'good fit', 'stand out', 'different', 'special about', 'achievement', 'impact', 'best work', 'kyun', 'kyu'], 3],
+    say: 'My tail is wagging, so I may be biased! Here are the facts:\n• 25+ advanced incidents taken from alert to resolution\n• 10+ Sentinel rules and KQL queries co-developed\n• Thousands of IOCs enriched automatically\n• 10+ analysts mentored',
+    links: [CV, MAIL], next: ['experience', 'research', 'contact'] },
+  contact: { ask: 'How do I get in touch?', keys: [['contact', 'email', 'mail', 'reach', 'get in touch', 'linkedin', 'connect', 'talk to premanshu', 'message', 'interview', 'sampark'], 3],
+    say: 'Email or LinkedIn, whichever you prefer.', links: [MAIL, LINKEDIN], next: ['resume', 'location', 'why'] },
+  resume: { ask: 'Can I get the resume?', keys: [['resume', 'cv', 'biodata', 'download'], 4],
+    say: 'Fetched it! Here you go.', links: [CV], next: ['contact', 'experience', 'certs'] },
+  location: { ask: 'Where is Premanshu based?', keys: [['where', 'location', 'based', 'city', 'live', 'hyderabad', 'telangana', 'india', 'kahan', 'country'], 2.5],
+    say: 'Hyderabad, Telangana, in India.', next: ['contact', 'experience', 'resume'] },
+  ask: { keys: [['salary', 'ctc', 'notice period', 'relocat', 'remote', 'visa', 'available', 'availability', 'join', 'phone', 'call', 'mobile', 'whatsapp', 'number', 'age', 'married', 'rate', 'freelance', 'expected pay', 'open to work', 'references', 'how old', 'looking for a job', 'looking for work'], 5],
+    say: 'That isn’t on this site, and good dogs don’t guess. Premanshu can tell you directly.', links: [MAIL, LINKEDIN], next: ['location', 'resume', 'experience'] },
+  unlisted: { keys: [['splunk', 'qradar', 'crowdstrike', 'sentinelone', 'java', 'javascript', 'golang', 'rust', 'aws', 'gcp', 'malware analysis', 'reverse engineering', 'pentest', 'penetration test', 'masters', 'cissp', 'ceh', 'oscp'], 5],
+    say: 'I can’t find that on this site, so I won’t claim it. I can show you what is listed, or you can ask Premanshu.', links: [MAIL], next: ['tools', 'skills', 'certs'] },
+  cti: { ask: 'What is threat intelligence?', keys: [['threat intelligence', 'threat intel', 'cti'], 2],
+    say: 'It means studying attackers, how they work and what they target, so a team can spot and stop them sooner. That is Premanshu’s field at Capgemini.',
+    links: [['See the expertise', '#expertise']], next: ['hunting', 'current', 'research'] },
+  coco: { ask: 'Who are you, Coco?', keys: [['who are you', 'coco', 'are you real', 'are you ai', 'chatgpt', 'bot', 'robot', 'ai', 'your name', 'aapka naam', 'what are you', 'tum kaun', 'privacy', 'tumhara naam'], 4],
+    say: 'I’m Coco, the guide dog of this portfolio. I’m a simple helper, not a large AI model: I match your question to facts from this site. What you type stays in your browser.',
+    next: ['who', 'sit', 'play'] },
+  pet: { ask: 'Good dog, Coco!', keys: [['good boy', 'good girl', 'good dog', 'cute', 'treat', 'pat', 'belly', 'fetch', 'bark', 'woof', 'dog', 'puppy', 'kutta', 'adorable', 'love you'], 4.5],
+    say: 'Woof woof! *wags tail at full speed* My favourite game is fetching facts. Want another one?', happy: true, next: ['why', 'research', 'incidents'] },
+  sit: { ask: 'Sit, Coco!', keys: [['sit', 'stay', 'stop moving', 'stop jumping', 'baith', 'ruk'], 5], do: 'sit',
+    say: 'Sitting! I’ll stay in the corner. Press Play when you want me to run around again.', next: ['play', 'who', 'research'] },
+  play: { ask: 'Go play, Coco!', keys: [['play', 'jump', 'run around', 'khelo'], 5], do: 'play', happy: true,
+    say: 'Yay! Close the chat and I’ll jump around the page.', next: ['sit', 'who', 'research'] },
+  thanks: { keys: [['thank', 'thanks', 'thx', 'bye', 'goodbye', 'shukriya', 'dhanyavad', 'great', 'awesome', 'ok', 'okay', 'cool', 'nice'], 1.5],
+    say: 'Happy to help! If you’d like to talk to Premanshu, the email is right here.', happy: true, links: [MAIL], next: ['resume', 'research', 'why'] },
+};
+const LOST = { say: 'Hmm, I sniffed around but couldn’t find that on this site. Try one of these, or ask Premanshu directly.', links: [MAIL], next: ['experience', 'skills', 'research'] };
+
+// one slip in a longer word still counts: a wrong, missing, extra or swapped letter
+const close = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return a === b;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1)
+    || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+};
+const reply = question => {
+  const text = ' ' + question.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}&/.+-]+/gu, ' ').replace(/[.]+(?= |$)/g, '').trim() + ' ';
+  const words = text.trim().split(' ');
+  let best = null, top = 0;
+  for (const [id, a] of Object.entries(ANSWERS)) {
+    const [keys, weight = 2] = a.keys;
+    let score = 0;
+    for (const k of keys) {
+      if (k.includes(' ') ? text.includes(' ' + k)
+        : words.some(w => k.length < 5 ? w === k || w === k + 's' : w.startsWith(k) || (k.length > 5 && close(w, k)))) score += weight + (k.includes(' ') ? 1 : 0);
+    }
+    if (score > top) { top = score; best = id; }
+  }
+  return best;
+};
+
+// interface
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+const FACE = `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+<g class="c-head">
+<path class="c-ear l" d="M27 27C10 22 3 42 7 60c2 10 13 12 17 3 4-10 5-20 9-28z" fill="#8a4f2d"/>
+<path class="c-ear r" d="M73 27c17-5 24 15 20 33-2 10-13 12-17 3-4-10-5-20-9-28z" fill="#8a4f2d"/>
+<path d="M50 17c-21 0-32 15-32 34 0 21 14 33 32 33s32-12 32-33c0-19-11-34-32-34z" fill="#e9b678"/>
+<path d="M50 17c-5 0-7 9-7 20 0 9-9 14-9 26 0 13 7 21 16 21s16-8 16-21c0-12-9-17-9-26 0-11-2-20-7-20z" fill="#fff4e3"/>
+<path d="M44 18c2-6 5-8 6-11 1 3 5 5 6 11" fill="#e9b678"/>
+<ellipse cx="26" cy="61" rx="5" ry="3.200" fill="#ff9378" opacity=".6"/><ellipse cx="74" cy="61" rx="5" ry="3.200" fill="#ff9378" opacity=".6"/>
+<g class="c-eyes"><circle cx="33" cy="48" r="7" fill="#2b1a12"/><circle cx="67" cy="48" r="7" fill="#2b1a12"/>
+<g class="c-look"><circle cx="35.200" cy="45.500" r="2.600" fill="#fff"/><circle cx="69.200" cy="45.500" r="2.600" fill="#fff"/><circle cx="31" cy="50.500" r="1.200" fill="#fff"/><circle cx="65" cy="50.500" r="1.200" fill="#fff"/></g></g>
+<path class="c-tongue" d="M45 70h10v7a5 5 0 0 1-10 0z" fill="#ff7d85"/>
+<path d="M38 67c3 6 10 6 12 1 2 5 9 5 12-1M50 62v6" fill="none" stroke="#2b1a12" stroke-width="2.200" stroke-linecap="round"/>
+<path d="M43 57c0-4 14-4 14 0 0 3-4 6.500-7 6.500S43 60 43 57z" fill="#2b1a12"/><ellipse cx="47.500" cy="56.500" rx="2" ry="1" fill="#fff" opacity=".6"/>
+</g>
+<path d="M27 82c13 9 33 9 46 0l2 6c-15 10-35 10-50 0z" fill="#ff9378"/><circle cx="50" cy="93" r="5.500" fill="#74e4d3" stroke="#0a2444" stroke-width="1.500"/>
+</svg>`;
+
+// shown on the chat button while Coco is out on the page
+const BUBBLE = `<svg class="c-bub" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M50 14c-22 0-38 14-38 32 0 11 6 20 15 26l-3 16 18-11c3 .600 5 .800 8 .800 22 0 38-14 38-32S72 14 50 14z" fill="#fff4e3"/><g fill="#8a4f2d"><ellipse cx="50" cy="55" rx="12" ry="9.500"/><circle cx="33" cy="45" r="5"/><circle cx="43" cy="35" r="5.500"/><circle cx="57" cy="35" r="5.500"/><circle cx="67" cy="45" r="5"/></g></svg>`;
+
+document.head.append(el('style', { textContent: `
+.coco{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:6;font-size:16px;line-height:1.5}
+.coco svg{display:block;width:100%;height:100%;overflow:visible}
+.c-open{display:block;width:78px;height:78px;padding:7px;border:3px solid var(--coral);border-radius:50%;background:#0b5c7d;box-shadow:0 8px 26px #0006;transition:transform .2s}
+.c-open:hover{transform:translateY(-4px) scale(1.05)}
+.coco .c-open:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 7px #0a2444}
+.c-hint{position:absolute;right:90px;bottom:20px;white-space:nowrap;padding:8px 14px;border-radius:16px 16px 4px 16px;background:#fff;color:#0b1f33;font-weight:700;font-size:15px;box-shadow:0 6px 20px #0004}
+.c-box{display:flex;flex-direction:column;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 90px));border:1px solid var(--rule);border-radius:24px;background:var(--bg);color:var(--ink);box-shadow:0 18px 60px #0007;overflow:hidden}
+.c-box[hidden],.c-open[hidden],.c-hint[hidden]{display:none}
+.c-top{display:flex;align-items:center;gap:12px;padding:12px 10px 12px 16px;background:linear-gradient(125deg,#0a2444 25%,#0b5c7d);color:#fff}
+.c-top>span{flex:none;width:54px;height:54px}
+.c-top b{display:block;font-size:19px;line-height:1.2}.c-top small{font-size:14px;color:#d5e8ef}
+.c-top button{flex:none;margin-left:auto;width:44px;height:44px;padding:11px;border:0;border-radius:50%;background:none}
+.c-top button:hover{background:#ffffff26}.c-top :focus-visible{outline-color:#fff;outline-offset:-3px}
+.c-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:10px}
+.c-log>*{flex:none;max-width:88%;padding:10px 14px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-line}
+.c-dog{align-self:flex-start;background:var(--tint);border:1px solid var(--rule);border-bottom-left-radius:5px}
+.c-you{align-self:flex-end;background:#0b5c7d;color:#fff;border-bottom-right-radius:5px}
+.c-links{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+.c-links a{font-weight:700;color:var(--accent);padding:4px 0}
+.c-dots{display:flex;gap:5px;padding:15px 16px!important}
+.c-dots i{width:8px;height:8px;border-radius:50%;background:var(--soft);animation:c-hop .9s infinite}.c-dots i:nth-child(2){animation-delay:.15s}.c-dots i:nth-child(3){animation-delay:.3s}
+.c-next{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.c-next button{min-height:36px;padding:5px 13px;border:1.500px solid var(--accent);border-radius:99px;background:none;color:var(--accent);font-size:14px;font-weight:600;text-align:left}
+.c-next button:hover{background:var(--tint)}
+.c-ask{display:flex;gap:8px;padding:12px;border-top:1px solid var(--rule)}
+.c-ask input{flex:1;min-width:0;height:46px;padding:0 16px;border:1.500px solid var(--soft);border-radius:99px;background:var(--bg);color:var(--ink);font:inherit}
+.c-ask input::placeholder{color:var(--soft);opacity:1}
+.c-ask button{flex:none;height:46px;padding:0 18px;border:0;border-radius:99px;background:#ff9378;color:#0b1f33;font-weight:700}
+.c-head{transform-origin:50% 80%;transition:transform .3s}
+.c-eyes{transform-origin:50px 48px;animation:c-blink 4.600s infinite}
+.c-ear{transition:transform .25s}.c-ear.l{transform-origin:28px 30px}.c-ear.r{transform-origin:72px 30px}
+.c-open:hover .l,.happy .l{transform:rotate(12deg)}.c-open:hover .r,.happy .r{transform:rotate(-12deg)}
+.c-tongue{transform-origin:50px 70px;animation:c-pant 1.100s infinite alternate}
+.thinking .c-head{transform:rotate(-13deg)}
+.happy .c-head{animation:c-wiggle .35s 6 alternate}
+.c-pet{position:absolute;left:0;top:0;z-index:4;cursor:pointer;will-change:transform}
+.c-pet[hidden]{display:none}
+.c-pet>div{width:100%;height:100%;transform-origin:50% 100%}
+.c-pet svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #0005);transform-origin:50% 100%}
+.p-leg{transform-box:fill-box;transform-origin:50% 0;transition:transform .15s}
+.p-body{transform-origin:62px 62px;transition:transform .25s}
+.p-tail{transform-origin:20px 47px;animation:p-wag .28s infinite alternate}
+.walk .p-leg.a{animation:p-step .2s infinite alternate}.walk .p-leg.b{animation:p-step .2s infinite alternate-reverse}
+.leap .p-leg.a{transform:rotate(-38deg)}.leap .p-leg.b{transform:rotate(-30deg)}.leap .p-leg.back,.leap .p-far .b{transform:rotate(42deg)}
+.leap .l{transform:rotate(26deg)}.leap .r{transform:rotate(-26deg)}
+.sit .p-body{transform:rotate(-17deg)}
+.sit .p-leg.back,.sit .p-far .b{transform:translateY(10px) scaleY(.6)}
+.land svg{animation:p-land .28s}
+@keyframes p-wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+@keyframes p-step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+@keyframes p-land{40%{transform:scale(1.120,.820)}}
+.c-open .c-bub{display:none}.roam .c-open>svg:not(.c-bub){display:none}.roam .c-open .c-bub{display:block}
+.c-top .c-sit{width:auto;padding:0 14px;height:36px;border:1.500px solid #ffffff80;border-radius:99px;font-size:14px;font-weight:700}
+.c-top .c-sit+button{margin-left:0}
+@keyframes c-blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes c-pant{to{transform:scaleY(1.180)}}
+@keyframes c-wiggle{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@keyframes c-hop{0%,60%,100%{transform:none}30%{transform:translateY(-6px)}}
+@media(max-width:600px){.coco{right:12px;bottom:12px}.c-open{width:66px;height:66px}.c-hint{display:none}}
+@media print{.coco,.c-pet{display:none}}` }));
+
+const open = el('button', { type: 'button', className: 'c-open', innerHTML: FACE + BUBBLE });
+open.setAttribute('aria-label', 'Chat with Coco, the portfolio’s guide dog');
+open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-controls', 'coco-box');
+const hint = el('span', { className: 'c-hint', textContent: 'Woof! Ask me about Premanshu' }); hint.setAttribute('aria-hidden', 'true');
+const shut = el('button', { type: 'button', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>' });
+shut.setAttribute('aria-label', 'Close chat');
+const sit = el('button', { type: 'button', className: 'c-sit' });
+const log = el('div', { className: 'c-log', tabIndex: 0 }); log.setAttribute('role', 'log'); log.setAttribute('aria-label', 'Chat with Coco');
+const next = el('div', { className: 'c-next' });
+const input = el('input', { type: 'text', maxLength: 200, placeholder: 'Ask about Premanshu', autocomplete: 'off', enterKeyHint: 'send' }); input.setAttribute('aria-label', 'Your question');
+const form = el('form', { className: 'c-ask' }, input, el('button', { type: 'submit', textContent: 'Ask' }));
+const box = el('div', { className: 'c-box', id: 'coco-box', hidden: true },
+  el('div', { className: 'c-top' }, el('span', { innerHTML: FACE }), el('div', {}, el('b', { textContent: 'Coco' }), el('small', { textContent: 'Fetches facts from this portfolio' })), sit, shut), log, next, form);
+box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Coco, portfolio guide');
+const coco = el('div', { className: 'coco' }, box, hint, open);
+document.body.append(coco);
+
+let waiting = 0, calm = 0;
+const mood = m => { clearTimeout(calm); coco.classList.remove('thinking', 'happy'); if (m) coco.classList.add(m); if (m === 'happy') calm = setTimeout(mood, 2200); };
+const bubble = (who, text) => { const b = el('div', { className: who, textContent: text }); log.append(b); log.scrollTop = log.scrollHeight; return b; };
+const suggest = ids => next.replaceChildren(...ids.filter(id => id !== (roam ? 'play' : 'sit')).map(id => el('button', { type: 'button', textContent: ANSWERS[id].ask, onclick: () => ask(ANSWERS[id].ask, id) })));
+const tell = a => {
+  const b = bubble('c-dog', a.say);
+  if (a.links) b.append(el('div', { className: 'c-links' }, ...a.links.map(([text, href]) => {
+    const link = el('a', { href, textContent: text });
+    if (href.endsWith('.pdf')) link.download = '';
+    if (href.startsWith('http')) { link.target = '_blank'; link.rel = 'noopener'; }
+    if (href.startsWith('#')) link.onclick = () => { if (innerWidth <= 800) toggle(false); };
+    return link;
+  })));
+  if (a.do) train(a.do === 'play');
+  suggest(a.next); mood(a.happy && 'happy');
+  // show the answer from its first line, with the question above it
+  const from = b.previousElementSibling || b;
+  log.scrollTop += from.getBoundingClientRect().top - log.getBoundingClientRect().top - 12;
+};
+const ask = (question, id = reply(question)) => {
+  if (waiting) return;
+  bubble('c-you', question); mood('thinking');
+  const dots = el('div', { className: 'c-dog c-dots' }, el('i'), el('i'), el('i')); dots.setAttribute('aria-hidden', 'true');
+  log.append(dots); log.scrollTop = log.scrollHeight;
+  if (next.contains(document.activeElement)) input.focus({ preventScroll: true });
+  waiting = setTimeout(() => { waiting = 0; dots.remove(); tell(ANSWERS[id] || LOST); }, still ? 0 : 650);
+};
+const toggle = on => {
+  box.hidden = !on; open.hidden = on; hint.hidden = true; open.setAttribute('aria-expanded', on);
+  if (on && !log.children.length) tell({ say: 'Woof! I’m Coco, the guide dog of this portfolio. Ask me about Premanshu’s work, skills or research.', next: ['who', 'why', 'research'], happy: true });
+  (on ? input : open).focus({ preventScroll: true }); visit(on);
+};
+open.onclick = () => toggle(true);
+shut.onclick = () => toggle(false);
+box.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
+form.onsubmit = e => { e.preventDefault(); const q = input.value.trim(); if (!q || waiting) return; input.value = ''; ask(q); };
+setTimeout(() => { hint.hidden = true; }, 9000);
+
+// Coco the pet: walks and jumps along box edges and the attack path, never over text or anything clickable
+const HEAD = FACE.slice(FACE.indexOf('<g class="c-head">'), FACE.indexOf('<path d="M27 82'));
+const pet = el('div', { className: 'c-pet', hidden: true, innerHTML: `<div><svg viewBox="0 0 100 80" aria-hidden="true" focusable="false">
+<g class="p-far"><rect class="p-leg b" x="27" y="54" width="10" height="26" rx="5" fill="#c8935a"/><rect class="p-leg a" x="59" y="54" width="10" height="26" rx="5" fill="#c8935a"/></g>
+<g class="p-body"><path class="p-tail" d="M20 47C9 44 6 34 9 25" fill="none" stroke="#e9b678" stroke-width="8" stroke-linecap="round"/>
+<rect x="14" y="37" width="58" height="31" rx="15.500" fill="#e9b678"/><path d="M24 38c8-2 20-2 24 0 2 9-5 14-12 14s-14-6-12-14z" fill="#8a4f2d"/><path d="M24 66c10-7 30-7 42 0-10 3-32 3-42 0z" fill="#fff4e3"/></g>
+<rect class="p-leg a back" x="18" y="54" width="10" height="26" rx="5" fill="#e9b678"/><rect class="p-leg b" x="50" y="54" width="10" height="26" rx="5" fill="#fff4e3"/>
+<path d="M53 49c8 6 20 6 28 0l1 5c-9 7-21 7-30 0z" fill="#ff9378"/><circle cx="67" cy="57" r="3.500" fill="#74e4d3" stroke="#0a2444"/>
+<g transform="translate(37 -3) scale(.6)">${HEAD}</g></svg></div>` });
+pet.setAttribute('aria-hidden', 'true'); pet.title = 'Chat with Coco';
+document.body.append(pet);
+const skin = pet.firstChild, hero = document.getElementById('top'), track = document.getElementById('noise'), bar = document.querySelector('nav');
+const boxes = [...document.querySelectorAll('.hero *, section *, footer *')].filter(n => {
+  if (n.closest('svg')) return false;
+  const s = getComputedStyle(n);
+  return parseFloat(s.borderTopWidth) > 0 || (parseFloat(s.borderTopLeftRadius) >= 6 && (s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none'));
+});
+const STOPS = Array.from({ length: 27 }, (_, i) => .05 + i * .15); // places to try along the whole path
+let roam = !still, X = 0, Y = 0, face = 1, spot = null, busy = false, fixed = false, raf = 0, nap = 0, W = 72, H = 58;
+try { const saved = localStorage.getItem('coco'); if (saved) roam = saved === 'play'; } catch {}
+
+const put = (x, y, tilt = 0) => {
+  x = Math.max(W / 2 + 10, Math.min(document.documentElement.clientWidth - W / 2 - 10, x)); // never widen the page
+  X = x; Y = y; pet.style.transform = `translate(${x - W / 2}px,${y - H}px)`; skin.style.transform = `rotate(${tilt}deg) scaleX(${face})`; };
+const pose = name => { pet.className = 'c-pet ' + name; };
+// where a spot is in the window right now
+const where = s => {
+  if (s.k !== undefined) { const r = hero.getBoundingClientRect(), [x, y] = track.at(s.k); return [r.left + x, r.top + y + 1]; }
+  const r = s.host.getBoundingClientRect(); return [r.left + s.u, s.floor ? r.bottom - 5 : r.top + 1]; // on the box, or inside it on its floor
+};
+const overlaps = (r, x, y) => r.right > x - W * .42 && r.left < x + W * .42 && r.bottom > y - H * .95 && r.top < y - 3;
+// on screen, not hidden, and not cut off by a closed card
+const shown = (n, r) => {
+  if (r.bottom < 0 || r.top > innerHeight || !r.width || !n.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+  for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (getComputedStyle(p).overflowY === 'visible') continue;
+    const c = p.getBoundingClientRect(); if (r.top >= c.bottom - 2 || r.bottom <= c.top + 2) return false;
+  }
+  return true;
+};
+const words = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+for (let n; (n = walker.nextNode());) if (n.data.trim() && !n.parentElement.closest('script,style,nav,.coco,.c-pet')) words.push(n);
+const controls = [...document.querySelectorAll('a,button,input,summary')].filter(n => !n.closest('nav,.coco'));
+// everything Coco must not cover: all text, small controls, and small labels and chips
+let solid = [], wide = [], mapped = -1e9;
+const map = () => {
+  if (performance.now() - mapped < 60) return;
+  mapped = performance.now(); solid = []; wide = [];
+  for (const n of words) {
+    const e = n.parentElement; if (!shown(e, e.getBoundingClientRect())) continue;
+    const range = document.createRange(); range.selectNodeContents(n); solid.push(...range.getClientRects());
+  }
+  for (const n of controls) { const r = n.getBoundingClientRect(); if (shown(n, r)) (r.height < 110 ? solid : wide).push(r); }
+  for (const n of boxes) { const r = n.getBoundingClientRect(); if (r.height > 8 && r.height < 48 && shown(n, r)) solid.push(r); }
+  const h = hero.getBoundingClientRect(); // the path's labels are drawn, not text on the page
+  for (const [l, t, r, b] of track.labels || []) solid.push({ left: h.left + l, top: h.top + t, right: h.left + r, bottom: h.top + b });
+  if (!open.hidden) solid.push(open.getBoundingClientRect());
+};
+const clear = s => {
+  const [x, y] = where(s);
+  if (y < bar.getBoundingClientRect().bottom + H || y > innerHeight - 12 || x < W / 2 || x > document.documentElement.clientWidth - W / 2) return false;
+  if (s.host && !shown(s.host, s.host.getBoundingClientRect())) return false;
+  map();
+  s.through = wide.some(r => overlaps(r, x, y)); // on a big clickable card, let clicks pass through
+  return !solid.some(r => overlaps(r, x, y));
+};
+const any = list => list[Math.floor(Math.random() * list.length)];
+const spots = () => {
+  const list = [];
+  for (const host of boxes) {
+    if (spot && spot.host === host) continue;
+    const r = host.getBoundingClientRect();
+    if (r.width < W || r.bottom < 0 || r.top > innerHeight) continue;
+    for (const floor of r.height > H + 20 ? [false, true] : [false]) for (const f of [Math.random(), Math.random(), Math.random(), .95, .5, .05]) {
+      const s = { host, floor, u: W / 2 + (r.width - W) * f };
+      if (clear(s)) { list.push(s); break; }
+    }
+  }
+  return list;
+};
+const onPath = () => track.at ? STOPS.filter(k => !spot || spot.k === undefined || Math.abs(spot.k - k) > .3).map(k => ({ k })).filter(clear) : [];
+
+const move = (ms, step, done) => {
+  cancelAnimationFrame(raf); clearTimeout(nap); busy = true; pet.style.pointerEvents = 'none';
+  const t0 = performance.now();
+  const tick = now => {
+    const f = Math.max(0, Math.min(1, (now - t0) / ms)); step(f);
+    if (f < 1) raf = requestAnimationFrame(tick); else { busy = false; pet.style.pointerEvents = ''; done(); }
+  };
+  raf = requestAnimationFrame(tick);
+};
+const rest = () => {
+  pose(Math.random() < .5 ? 'land sit' : 'land'); clearTimeout(nap);
+  pet.style.pointerEvents = spot.through ? 'none' : '';
+  if (!fixed) nap = setTimeout(wander, 600 + Math.random() * 1500);
+};
+const jump = (to, pin = false) => {
+  const sx = scrollX, sy = scrollY, [vx, vy] = where(to);
+  let ax = X - (fixed ? 0 : sx), ay = Y - (fixed ? 0 : sy);
+  if (pet.hidden || ay < -H || ay > innerHeight + H * 2) { ax = vx + (vx > innerWidth / 2 ? -100 : 100); ay = -10; } // drop in from above
+  const bx = pin ? 0 : sx, by = pin ? 0 : sy, far = Math.hypot(vx - ax, vy - ay), arc = Math.max(46, Math.min(150, far * .3));
+  fixed = pin; pet.style.position = pin ? 'fixed' : 'absolute'; pet.style.zIndex = pin ? 6 : 4;
+  if (Math.abs(vx - ax) > 4) face = vx > ax ? 1 : -1;
+  spot = to; pet.hidden = false; pose('leap'); put(ax + bx, ay + by);
+  move(Math.max(480, Math.min(950, far * 1.5)), f => put(ax + (vx - ax) * f + bx, ay + (vy - ay) * f - arc * 4 * f * (1 - f) + by, face * (f - .5) * 36), () => { settle(); });
+};
+const walk = () => {
+  if (spot.k !== undefined) {
+    const from = spot.k, next = any(onPath().filter(s => Math.abs(s.k - from) < 2.5)); if (!next) return false;
+    pose('walk');
+    move(Math.abs(next.k - from) * 1500, f => {
+      const k = from + (next.k - from) * f, [x, y] = where({ k }), [x2, y2] = where({ k: Math.min(4, k + .03) });
+      const slope = Math.atan2(y2 - y, Math.abs(x2 - x) + .01) * 57; face = next.k > from ? 1 : -1;
+      put(x + scrollX, y + scrollY, Math.max(-32, Math.min(32, slope)));
+    }, () => { spot = next; settle(); });
+    return true;
+  }
+  const room = spot.host.getBoundingClientRect().width - W, u = W / 2 + Math.random() * room, from = spot.u, gap = Math.abs(u - from);
+  const free = [.33, .66, 1].every(f => clear({ host: spot.host, floor: spot.floor, u: from + (u - from) * f }));
+  if (gap < 40 || !free) return false;
+  face = u > from ? 1 : -1; pose('walk');
+  move(gap * 11, f => { spot.u = from + (u - from) * f; const [x, y] = where(spot); put(x + scrollX, y + scrollY); }, () => { settle(); });
+  return true;
+};
+const wander = () => {
+  clearTimeout(nap);
+  if (!roam || busy || fixed) return;
+  if (document.hidden) { nap = setTimeout(wander, 2000); return; }
+  if (!pet.hidden && spot && clear(spot) && Math.random() < .6 && walk()) return;
+  const path = onPath(), list = path.length && Math.random() < .5 ? path : spots(), to = any(list.length ? list : path);
+  if (to) jump(to);
+  else if (!pet.hidden && spot && clear(spot)) { if (!walk()) jump(spot); } // nowhere else to go: stroll or hop on the spot
+  else { pet.hidden = true; nap = setTimeout(wander, 1500); }
+};
+// after a move, a scroll, a resize or a click: stay if the spot is still good, otherwise hop to a better one
+const settle = () => {
+  if (busy || !roam) return;
+  if (fixed) { const [x, y] = where(spot); put(x, y); rest(); return; }
+  if (pet.hidden || !spot || !clear(spot)) { wander2(); return; }
+  const [x, y] = where(spot); put(x + scrollX, y + scrollY); rest();
+};
+const wander2 = () => { const list = [...spots(), ...onPath()]; if (list.length) jump(any(list)); else { pet.hidden = true; clearTimeout(nap); nap = setTimeout(wander, 1500); } };
+// while the chat is open, Coco sits on top of it if there is room
+const visit = on => {
+  if (!roam) return;
+  if (on) {
+    const r = box.getBoundingClientRect();
+    if (r.top - H > bar.getBoundingClientRect().bottom) jump({ host: box, u: r.width - W }, true);
+    else { cancelAnimationFrame(raf); clearTimeout(nap); busy = false; pet.hidden = true; }
+  } else { X += fixed ? scrollX : 0; Y += fixed ? scrollY : 0; fixed = false; busy = false; pet.style.position = 'absolute'; wander2(); }
+};
+const setRoam = on => {
+  roam = on; coco.classList.toggle('roam', on); sit.textContent = on ? 'Sit' : 'Play';
+  sit.setAttribute('aria-label', on ? 'Ask Coco to stop moving around the page' : 'Let Coco move around the page');
+  if (!on) { cancelAnimationFrame(raf); clearTimeout(nap); busy = fixed = false; pet.hidden = true; spot = null; } else if (!box.hidden) visit(true);
+};
+const train = on => { try { localStorage.setItem('coco', on ? 'play' : 'sit'); } catch {} setRoam(on); };
+sit.onclick = () => train(!roam);
+pet.onclick = () => { if (box.hidden) toggle(true); };
+const measure = () => { W = innerWidth <= 600 ? 54 : 72; H = W * .8; pet.style.width = W + 'px'; pet.style.height = H + 'px'; };
+let later = 0; const recheck = ms => { clearTimeout(later); later = setTimeout(() => { if (!busy) settle(); }, ms); };
+addEventListener('scroll', () => recheck(160), { passive: true });
+addEventListener('resize', () => { measure(); if (!fixed && X > innerWidth) pet.hidden = true; recheck(200); });
+document.addEventListener('click', e => { if (!coco.contains(e.target) && !pet.contains(e.target)) recheck(450); });
+measure(); setRoam(roam);
+if (roam) nap = setTimeout(wander, 3200); // let the attack path finish drawing first
+
+// eyes follow the pointer
+if (!still) addEventListener('pointermove', e => {
+  for (const eyes of document.querySelectorAll('.c-look')) {
+    const r = eyes.getBoundingClientRect(); if (!r.width) continue;
+    const x = e.clientX - r.x - r.width / 2, y = e.clientY - r.y - r.height / 2, d = Math.hypot(x, y) || 1;
+    eyes.setAttribute('transform', `translate(${(x / d * 1.8 * (pet.contains(eyes) ? face : 1)).toFixed(2)} ${(y / d * 1.8).toFixed(2)})`);
+  }
+}, { passive: true });
+}
+</script>
+</body>
+</html>
