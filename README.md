@@ -4,6 +4,8 @@ Cyber threat intelligence portfolio of Premanshu Sinha: one threat actor profile
 
 **Live site:** https://iampremanshusinha.github.io/premanshu-hunts/
 
+**Certifications:** AZ-500 · SC-200 · CLF-C02
+
 | Research | Question it answers | Queries |
 |---|---|---|
 | [Storm-0501 profile](https://iampremanshusinha.github.io/premanshu-hunts/research/storm-0501-profile.html) | Where can you catch an extortion group moving from the office network into Azure? | [4 detections](research/storm-0501) |
