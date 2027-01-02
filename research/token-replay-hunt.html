@@ -58,7 +58,7 @@ summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;displ
 <header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
 <h1>Issued here, used there: hunting token replay</h1>
 <p>A stolen token works without a password or an MFA prompt. This hunt compares who received each token with who used it.</p></div></header>
-<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<p class="draft">Work in progress. The queries are written from public documentation. They passed Microsoft’s KQL syntax check but have not been run in a lab yet.</p>
 <main><div class="in">
 <section class="box"><h2>In short</h2><ul><li>Every Entra ID token carries a unique ID. Sign-in logs record where it was issued, and Microsoft Graph logs record where it was used.</li><li>One token issued to one network and used from another is a strong lead. Cloud services acting for the user are the main source of noise.</li><li>After a confirmed theft, revoke sessions and disable the account for a while. An access token already issued can keep working for up to an hour.</li></ul></section>
 <h2>How the attack works</h2>

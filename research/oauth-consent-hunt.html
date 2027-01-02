@@ -58,7 +58,7 @@ summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:44px;displ
 <header><div class="in"><a href="../index.html#research">← Premanshu Sinha</a>
 <h1>The app you approved: hunting OAuth consent abuse</h1>
 <p>One click on “Accept” can give a stranger’s app access to a mailbox. This hunt finds risky approvals, then checks what the app did.</p></div></header>
-<p class="draft">Work in progress. The queries are written from public documentation and have not been run in a lab yet.</p>
+<p class="draft">Work in progress. The queries are written from public documentation. They passed Microsoft’s KQL syntax check but have not been run in a lab yet.</p>
 <main><div class="in">
 <section class="box"><h2>In short</h2><ul><li>The user signs in on the real Microsoft page and approves an app. No password is stolen, so sign-in checks may see nothing wrong.</li><li>The best lead is an app new to the organization that asks for mail or files. The request for “offline access” means it can keep working when the user is away.</li><li>Resetting the password is not the fix. Remove the app’s permissions and disable it.</li></ul></section>
 <h2>How the attack works</h2>
